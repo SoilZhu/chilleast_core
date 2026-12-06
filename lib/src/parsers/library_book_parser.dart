@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 import '../models/library_book_models.dart';
@@ -398,6 +400,147 @@ class LibraryBookParser {
       additionalInfo: additionalInfo,
       holdings: holdings,
       catalogItems: catalogItems,
+    );
+  }
+
+  /// Parses OPAC `lendStatus.action` HTML into [LibraryBorrowStatus].
+  static LibraryBorrowStatus parseBorrowStatusFromHtml(String html) {
+    final doc = html_parser.parse(html);
+    return parseBorrowStatusFromDocument(doc);
+  }
+
+  /// Parses an OPAC `lendStatus.action` [Document] into [LibraryBorrowStatus].
+  static LibraryBorrowStatus parseBorrowStatusFromDocument(Document doc) {
+    final statusTitle = doc.querySelector('.num h1')?.text.trim() ?? '';
+    final sn = doc.querySelector('#sn')?.attributes['value']?.trim() ?? '';
+    final token =
+        doc.querySelector('input[name="token"]')?.attributes['value']?.trim() ??
+            '';
+
+    final records = <LibraryBorrowRecord>[];
+    for (final item in doc.querySelectorAll('.tableLib')) {
+      final title = item.querySelector('.titBox')?.text.trim() ?? '';
+      final renewParam = item.querySelector('.renewParam')?.text.trim() ?? '';
+      var dueDate = item.querySelector('.dueDate')?.text.trim() ?? '';
+      var renewDate = item.querySelector('.renewDate')?.text.trim() ?? '';
+      var renewCount = item.querySelector('.renewCount')?.text.trim() ?? '';
+      final renewMsg = item.querySelector('.renewMsg')?.text.trim() ?? '';
+
+      var author = '';
+      var barcode = '';
+      var callNumber = '';
+      var location = '';
+      var borrowDate = '';
+      final details = <MapEntry<String, String>>[];
+
+      for (final row in item.querySelectorAll('.tableCon table tr')) {
+        final th = row
+                .querySelector('th')
+                ?.text
+                .replaceAll(RegExp(r'[:：\s]+$'), '')
+                .trim() ??
+            '';
+        final tdEl = row.querySelector('td');
+        if (tdEl == null) continue;
+        if (tdEl.classes.contains('renewParam')) continue;
+        final td = tdEl.text.trim();
+        if (th.isEmpty && td.isEmpty) continue;
+
+        if (th.isNotEmpty && td.isNotEmpty) {
+          details.add(MapEntry(th, td));
+        }
+
+        if (th.contains('作者') || th.contains('责任者')) {
+          author = td;
+        } else if (th.contains('条码')) {
+          barcode = td;
+        } else if (th.contains('索书号')) {
+          callNumber = td;
+        } else if (th.contains('馆藏') || th.contains('地点')) {
+          location = td;
+        } else if (th.contains('借阅日期') || th.contains('借出日期')) {
+          borrowDate = td;
+        } else if (th.contains('应还日期') || th.contains('到期日期')) {
+          if (dueDate.isEmpty) dueDate = td;
+        } else if (th.contains('续借日期')) {
+          if (renewDate.isEmpty) renewDate = td;
+        } else if (th.contains('续借次数')) {
+          if (renewCount.isEmpty) renewCount = td;
+        }
+      }
+
+      if (title.isNotEmpty || details.isNotEmpty) {
+        records.add(LibraryBorrowRecord(
+          title: title.isEmpty ? '未知图书' : title,
+          author: author,
+          barcode: barcode,
+          callNumber: callNumber,
+          location: location,
+          borrowDate: borrowDate,
+          dueDate: dueDate,
+          renewDate: renewDate,
+          renewCount: renewCount,
+          renewParam: renewParam,
+          renewMsg: renewMsg,
+          details: details,
+        ));
+      }
+    }
+
+    final countMatch = RegExp(r'(\d+)').firstMatch(statusTitle);
+    final totalCount = countMatch != null
+        ? int.tryParse(countMatch.group(1)!) ?? records.length
+        : records.length;
+
+    return LibraryBorrowStatus(
+      totalCount: totalCount,
+      statusTitle: statusTitle,
+      sn: sn,
+      token: token,
+      records: records,
+    );
+  }
+
+  /// Parses JSON response from `/sms/opac/user/renewAjax.action`.
+  static LibraryRenewResult parseRenewResultFromJson(dynamic raw) {
+    final map = raw is Map
+        ? raw
+        : (raw is String && raw.trim().isNotEmpty
+            ? jsonDecode(raw) as Map<String, dynamic>
+            : <String, dynamic>{});
+
+    final errorMsg = map['errorMsg']?.toString().trim() ?? '';
+    if (errorMsg.isNotEmpty) {
+      return LibraryRenewResult(success: false, message: errorMsg);
+    }
+
+    final renewResultStr = map['renewResult']?.toString().trim() ?? '';
+    if (renewResultStr.isEmpty || renewResultStr == 'null') {
+      return const LibraryRenewResult(
+        success: false,
+        message: '未知结果，请联系管理员。',
+      );
+    }
+
+    final inner = jsonDecode(renewResultStr) as Map<String, dynamic>;
+    final renewMsg = inner['renewMsg']?.toString().trim() ?? '';
+    final dueDate = inner['dueDate']?.toString().trim();
+    final renewDate = inner['renewDate']?.toString().trim();
+    final renewTimes = inner['renewTimes']?.toString().trim();
+    final renewState = inner['renewState']?.toString().trim() ?? '';
+
+    final isSuccess =
+        renewState == 'true' || (dueDate != null && dueDate.isNotEmpty);
+    final message = renewMsg.isNotEmpty
+        ? renewMsg
+        : (isSuccess ? '续借成功！' : '续借结束，返回结果为空！');
+
+    return LibraryRenewResult(
+      success: isSuccess,
+      message: message,
+      dueDate: dueDate?.isNotEmpty == true ? dueDate : null,
+      renewDate: renewDate?.isNotEmpty == true ? renewDate : null,
+      renewTimes: renewTimes?.isNotEmpty == true ? renewTimes : null,
     );
   }
 }

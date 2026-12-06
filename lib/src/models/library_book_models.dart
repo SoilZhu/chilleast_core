@@ -173,3 +173,94 @@ class LibraryBookSearchResult {
     totalPages: 0,
   );
 }
+
+/// A single currently borrowed book item from OPAC `lendStatus.action`.
+class LibraryBorrowRecord {
+  const LibraryBorrowRecord({
+    required this.title,
+    this.author = '',
+    this.barcode = '',
+    this.callNumber = '',
+    this.location = '',
+    this.borrowDate = '',
+    this.dueDate = '',
+    this.renewDate = '',
+    this.renewCount = '',
+    this.renewParam = '',
+    this.renewMsg = '',
+    this.details = const [],
+  });
+
+  final String title;
+  final String author;
+  final String barcode;
+  final String callNumber;
+  final String location;
+  final String borrowDate;
+  final String dueDate;
+  final String renewDate;
+  final String renewCount;
+  final String renewParam;
+  final String renewMsg;
+  final List<MapEntry<String, String>> details;
+
+  bool get canRenew => renewParam.isNotEmpty;
+
+  LibraryBorrowRecord copyWith({
+    String? dueDate,
+    String? renewDate,
+    String? renewCount,
+    String? renewMsg,
+  }) {
+    return LibraryBorrowRecord(
+      title: title,
+      author: author,
+      barcode: barcode,
+      callNumber: callNumber,
+      location: location,
+      borrowDate: borrowDate,
+      dueDate: dueDate ?? this.dueDate,
+      renewDate: renewDate ?? this.renewDate,
+      renewCount: renewCount ?? this.renewCount,
+      renewParam: renewParam,
+      renewMsg: renewMsg ?? this.renewMsg,
+      details: details,
+    );
+  }
+}
+
+/// Borrowing status response from OPAC `lendStatus.action`.
+class LibraryBorrowStatus {
+  const LibraryBorrowStatus({
+    this.totalCount = 0,
+    this.statusTitle = '',
+    this.sn = '',
+    this.token = '',
+    this.records = const [],
+  });
+
+  final int totalCount;
+  final String statusTitle;
+  final String sn;
+  final String token;
+  final List<LibraryBorrowRecord> records;
+
+  static const empty = LibraryBorrowStatus();
+}
+
+/// Result of calling `/sms/opac/user/renewAjax.action`.
+class LibraryRenewResult {
+  const LibraryRenewResult({
+    required this.success,
+    required this.message,
+    this.dueDate,
+    this.renewDate,
+    this.renewTimes,
+  });
+
+  final bool success;
+  final String message;
+  final String? dueDate;
+  final String? renewDate;
+  final String? renewTimes;
+}

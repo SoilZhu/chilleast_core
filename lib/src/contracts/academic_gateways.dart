@@ -191,4 +191,15 @@ abstract interface class LibraryBookGateway {
 
   /// Fetches detailed metadata and physical holdings for [book].
   Future<LibraryBookDetail> fetchBookDetail(LibraryBook book);
+
+  /// Fetches the user's current OPAC borrowing records.
+  Future<LibraryBorrowStatus> getBorrowingRecords({CancelToken? cancelToken});
+
+  /// Renews a borrowed book via OPAC `renewAjax.action`.
+  Future<LibraryRenewResult> renewBook({
+    required String sn,
+    required String token,
+    required String renewParam,
+    CancelToken? cancelToken,
+  });
 }

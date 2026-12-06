@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io' show HttpDate;
 
 import 'package:meta/meta.dart';
 
@@ -159,11 +158,8 @@ class CampusCookie {
           }
         case 'expires':
           if (!hasMaxAge) {
-            try {
-              expires = HttpDate.parse(attrValue).toUtc();
-            } catch (_) {
-              // Ignore unparseable Expires attributes per RFC 6265.
-            }
+            final parsed = CampusCookieJar._parseHttpDate(attrValue);
+            if (parsed != null) expires = parsed;
           }
         case 'secure':
           secure = true;
@@ -336,4 +332,47 @@ class CampusCookieJar {
       _cookies.values.map((c) => c.toJson()).toList();
 
   String toJsonString() => jsonEncode(toJson());
+
+  static DateTime? _parseHttpDate(String input) {
+    final s = input.trim();
+    if (s.isEmpty) return null;
+    const months = <String, int>{
+      'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+      'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+    };
+    final rfc = RegExp(
+      r'^[A-Za-z]+,\s*(\d{1,2})[\s\-]([A-Za-z]{3})[\s\-](\d{2,4})\s+(\d{2}):(\d{2}):(\d{2})',
+    ).firstMatch(s);
+    if (rfc != null) {
+      final day = int.parse(rfc.group(1)!);
+      final month = months[rfc.group(2)!.toLowerCase()];
+      var year = int.parse(rfc.group(3)!);
+      if (year < 100) year += year >= 70 ? 1900 : 2000;
+      if (month == null) return null;
+      return DateTime.utc(
+        year,
+        month,
+        day,
+        int.parse(rfc.group(4)!),
+        int.parse(rfc.group(5)!),
+        int.parse(rfc.group(6)!),
+      );
+    }
+    final asc = RegExp(
+      r'^[A-Za-z]+\s+([A-Za-z]{3})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})$',
+    ).firstMatch(s);
+    if (asc != null) {
+      final month = months[asc.group(1)!.toLowerCase()];
+      if (month == null) return null;
+      return DateTime.utc(
+        int.parse(asc.group(6)!),
+        month,
+        int.parse(asc.group(2)!),
+        int.parse(asc.group(3)!),
+        int.parse(asc.group(4)!),
+        int.parse(asc.group(5)!),
+      );
+    }
+    return null;
+  }
 }

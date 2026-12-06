@@ -103,10 +103,20 @@ class ExamParser {
         .forEach((el) => el.remove());
   }
 
-  /// Parses exam detail HTML containing `watermark-wrapper` and `z-index:100` block.
-  static ExamDetailInfo? parseExamDetailHtml(String html) {
+  /// Parses exam detail HTML containing `watermark-wrapper` and `z-index:100` block,
+  /// as well as pre-exam notice pages (`开始时间`/`结束时间`) and exam entry pages
+  /// (`考试时间` table row with `MM-dd HH:mm` or `yyyy-MM-dd HH:mm`).
+  static ExamDetailInfo? parseExamDetailHtml(
+    String html, {
+    DateTime? referenceTime,
+  }) {
     final document = html_parser.parse(html);
     excludeDynamicNowTime(document);
+    document
+        .querySelectorAll(
+          '.maskDiv[style*="display:none"], .maskDiv[style*="display: none"]',
+        )
+        .forEach((el) => el.remove());
 
     final wmElement =
         document.querySelector('#watermark-wrapper, .watermark-wrapper');
@@ -132,7 +142,7 @@ class ExamParser {
     }
 
     targetContainer ??= document.querySelector(
-      'div[style*="z-index:100"], div[style*="z-index: 100"]',
+      'div[style*="z-index:100"], div[style*="z-index: 100"], .result_gray_div, .result_Main, div[style*="z-index:10"]',
     );
 
     final containerText = targetContainer?.text ?? '';
@@ -140,10 +150,10 @@ class ExamParser {
         containerText.isNotEmpty ? containerText : (document.body?.text ?? '');
 
     final startMatch = RegExp(
-      r'领取时间[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
+      r'(?:领取时间|开始时间)[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
     ).firstMatch(searchScope);
     final endMatch = RegExp(
-      r'提交时间[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
+      r'(?:提交时间|结束时间)[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
     ).firstMatch(searchScope);
 
     DateTime? startTime;
@@ -168,6 +178,21 @@ class ExamParser {
         endTime = parsed;
         rawTimeStrs.add(eStr);
         allTimes.add(parsed);
+      }
+    }
+
+    if (startTime == null) {
+      final ref = referenceTime ?? DateTime.now();
+      final rangeResult = _parseExamTimeRange(
+        document: document,
+        searchScope: searchScope,
+        referenceTime: ref,
+      );
+      if (rangeResult != null) {
+        startTime = rangeResult.startTime;
+        endTime = rangeResult.endTime;
+        rawTimeStrs.addAll(rangeResult.rawTimeStrs);
+        allTimes.addAll(rangeResult.allTimes);
       }
     }
 
@@ -211,6 +236,123 @@ class ExamParser {
       studentName: studentName,
       studentId: studentId,
     );
+  }
+
+  static ({
+    DateTime startTime,
+    DateTime? endTime,
+    List<DateTime> allTimes,
+    List<String> rawTimeStrs,
+  })? _parseExamTimeRange({
+    required dom.Document document,
+    required String searchScope,
+    required DateTime referenceTime,
+  }) {
+    String? candidateText;
+    for (final tr in document.querySelectorAll('table tr')) {
+      final cells = tr.querySelectorAll('td, th');
+      if (cells.length >= 2) {
+        final label = cells.first.text.replaceAll(RegExp(r'\s+'), '').trim();
+        if (label == '考试时间' || label.startsWith('考试时间：') || label.startsWith('考试时间:')) {
+          candidateText = cells[1].text.trim();
+          break;
+        }
+      }
+    }
+
+    const tokenPattern =
+        r'(?:\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?|\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)';
+
+    RegExpMatch? rangeMatch;
+    if (candidateText != null && candidateText.isNotEmpty) {
+      rangeMatch = RegExp(
+        '($tokenPattern)\\s*(?:至|-|~|到)\\s*($tokenPattern)',
+      ).firstMatch(candidateText);
+    }
+    rangeMatch ??= RegExp(
+      '考试时间\\s*[：:]?\\s*($tokenPattern)\\s*(?:至|-|~|到)\\s*($tokenPattern)',
+    ).firstMatch(searchScope);
+
+    String? startStr;
+    String? endStr;
+    if (rangeMatch != null) {
+      startStr = rangeMatch.group(1);
+      endStr = rangeMatch.group(2);
+    } else {
+      RegExpMatch? singleMatch;
+      if (candidateText != null && candidateText.isNotEmpty) {
+        singleMatch = RegExp('($tokenPattern)').firstMatch(candidateText);
+      }
+      singleMatch ??= RegExp(
+        '考试时间\\s*[：:]?\\s*($tokenPattern)',
+      ).firstMatch(searchScope);
+      if (singleMatch != null) {
+        startStr = singleMatch.group(1);
+      }
+    }
+
+    if (startStr == null) return null;
+
+    final startTime = _parseFlexibleDateTime(startStr, referenceTime);
+    if (startTime == null) return null;
+
+    final rawTimeStrs = <String>[startStr];
+    final allTimes = <DateTime>[startTime];
+
+    DateTime? endTime;
+    if (endStr != null) {
+      var parsedEnd = _parseFlexibleDateTime(endStr, referenceTime);
+      if (parsedEnd != null) {
+        if (!_hasExplicitYear(endStr) && parsedEnd.isBefore(startTime)) {
+          parsedEnd = DateTime(
+            parsedEnd.year + 1,
+            parsedEnd.month,
+            parsedEnd.day,
+            parsedEnd.hour,
+            parsedEnd.minute,
+            parsedEnd.second,
+          );
+        }
+        endTime = parsedEnd;
+        rawTimeStrs.add(endStr);
+        allTimes.add(parsedEnd);
+      }
+    }
+
+    return (
+      startTime: startTime,
+      endTime: endTime,
+      allTimes: allTimes,
+      rawTimeStrs: rawTimeStrs,
+    );
+  }
+
+  static bool _hasExplicitYear(String str) =>
+      RegExp(r'^\d{4}-').hasMatch(str.trim());
+
+  static DateTime? _parseFlexibleDateTime(String str, DateTime referenceTime) {
+    final clean = str.trim();
+    if (_hasExplicitYear(clean)) {
+      return parseDateTimeString(clean);
+    }
+    final m = RegExp(r'^(\d{2})-(\d{2})\s+(\d{2}):(\d{2})(?::(\d{2}))?$')
+        .firstMatch(clean);
+    if (m == null) return null;
+
+    final month = int.parse(m.group(1)!);
+    final day = int.parse(m.group(2)!);
+    final hour = int.parse(m.group(3)!);
+    final minute = int.parse(m.group(4)!);
+    final second = m.group(5) != null ? int.parse(m.group(5)!) : 0;
+
+    var year = referenceTime.year;
+    var candidate = DateTime(year, month, day, hour, minute, second);
+    if (referenceTime.difference(candidate).inDays > 180) {
+      year += 1;
+    } else if (candidate.difference(referenceTime).inDays > 180) {
+      year -= 1;
+    }
+    return DateTime(year, month, day, hour, minute, second);
   }
 
   /// Whether an exam status string indicates a pending or unstarted exam.

@@ -220,6 +220,74 @@ void main() {
       expect(detail.studentId, '20231234');
     });
 
+    test('parseExamDetailHtml parses pre-exam notice page (开始时间/结束时间)', () {
+      const preExamHtml = '''
+        <div class="result_Main" style="position:relative;overflow:hidden">
+          <div style="position:relative;z-index:10">
+            <h2>考试尚未开始</h2>
+            <div class="result_gray_div marBom30 fs14 color3">
+              <p>姓名：朱天兆</p>
+              <p>学号：202440800233</p>
+              <p>开始时间：<span class="din font15">2026-12-05 19:30</span></p>
+              <p>结束时间：<span class="din font15">2026-12-05 21:00</span></p>
+            </div>
+          </div>
+        </div>
+      ''';
+      final detail = ExamParser.parseExamDetailHtml(preExamHtml);
+      expect(detail, isNotNull);
+      expect(detail!.startTime, DateTime(2026, 12, 5, 19, 30));
+      expect(detail.endTime, DateTime(2026, 12, 5, 21, 0));
+      expect(detail.studentName, '朱天兆');
+      expect(detail.studentId, '202440800233');
+    });
+
+    test('parseExamDetailHtml parses exam entry table (考试时间 MM-dd HH:mm 至 MM-dd HH:mm) and ignores hidden maskDiv', () {
+      const startedExamHtml = '''
+        <div class="subNav" style="z-index:3">考试</div>
+        <table>
+          <tbody>
+            <tr><td class="color3">考试名称</td><td>数字电子技术模拟考试(1)-副本</td></tr>
+            <tr><td class="color3">考试时长（分钟）</td><td>90 分钟</td></tr>
+            <tr><td class="color3">考试时间</td><td>12-05 19:30 至 12-05 21:00</td></tr>
+          </tbody>
+        </table>
+        <div id="timeOverSubmitConfirmPop" class="maskDiv" style="display:none;z-index:2001;">
+          <p>试卷领取时间：</p>
+        </div>
+      ''';
+      final detail = ExamParser.parseExamDetailHtml(
+        startedExamHtml,
+        referenceTime: DateTime(2026, 12, 7, 4, 20),
+      );
+      expect(detail, isNotNull);
+      expect(detail!.startTime, DateTime(2026, 12, 5, 19, 30));
+      expect(detail.endTime, DateTime(2026, 12, 5, 21, 0));
+
+      // Cross-year inference: reference in Dec 2026, exam in Jan -> 2027.
+      final nextYearHtml = startedExamHtml.replaceFirst(
+        '12-05 19:30 至 12-05 21:00',
+        '12-31 23:00 至 01-01 01:00',
+      );
+      final crossYearDetail = ExamParser.parseExamDetailHtml(
+        nextYearHtml,
+        referenceTime: DateTime(2026, 12, 20),
+      );
+      expect(crossYearDetail, isNotNull);
+      expect(crossYearDetail!.startTime, DateTime(2026, 12, 31, 23, 0));
+      expect(crossYearDetail.endTime, DateTime(2027, 1, 1, 1, 0));
+    });
+
+    test('parseExamDetailHtml returns null when page has no exam time', () {
+      const noTimeHtml = '''
+        <div style="position:relative;z-index:100">
+          <p>考试名称：随堂测试</p>
+          <p>试卷领取时间：</p>
+        </div>
+      ''';
+      expect(ExamParser.parseExamDetailHtml(noTimeHtml), isNull);
+    });
+
     test('SemesterUtils.isCurrentSemester checks both firstWeekMonday and fallback ranges', () {
       expect(
         SemesterUtils.isCurrentSemester(

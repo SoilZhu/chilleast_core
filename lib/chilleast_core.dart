@@ -89,4 +89,6 @@ export 'src/services/timetable_gateway_impl.dart';
 export 'src/services/timetable_rules_gateway_impl.dart';
 export 'src/services/transaction_gateway_impl.dart';
 export 'src/services/ydjwxt_token_delegate.dart';
+export 'src/server/server_api_client.dart';
+export 'src/server/server_gateways.dart';
 export 'src/utils/semester_utils.dart';

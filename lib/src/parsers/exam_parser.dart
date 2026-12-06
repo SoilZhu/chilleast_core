@@ -153,7 +153,7 @@ class ExamParser {
       r'(?:领取时间|开始时间)[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
     ).firstMatch(searchScope);
     final endMatch = RegExp(
-      r'(?:提交时间|结束时间)[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
+      r'(?:提交时间|结束时间|截止时间)[：:]\s*(?:<[^>]+>\s*)*(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?)',
     ).firstMatch(searchScope);
 
     DateTime? startTime;

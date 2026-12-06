@@ -56,7 +56,7 @@ class HomeworkParser {
         final HomeworkStatus status;
         if (statusText != '未提交') {
           status = HomeworkStatus.completed;
-        } else if (!isGray && remainTimeStr.isNotEmpty) {
+        } else if (!isGray) {
           status = HomeworkStatus.pending;
         } else {
           status = HomeworkStatus.archived;

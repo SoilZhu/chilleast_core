@@ -118,6 +118,14 @@ void main() {
               <span>《计算机网络》</span>
             </div>
           </li>
+          <li onclick="goTask(this)" data="/work/4">
+            <div class="spanImg"><img src="/img/task-work.png" /></div>
+            <div role="option">
+              <p>无截止时间作业</p>
+              <span class="status">未提交</span>
+              <span>《软件工程》</span>
+            </div>
+          </li>
         </ul>
       ''';
 
@@ -126,7 +134,7 @@ void main() {
         studentId: '20230001',
         now: now,
       );
-      expect(items, hasLength(3));
+      expect(items, hasLength(4));
 
       expect(items[0].status, HomeworkStatus.pending);
       expect(items[0].courseName, '《数据结构》');
@@ -138,6 +146,8 @@ void main() {
 
       expect(items[1].status, HomeworkStatus.archived);
       expect(items[2].status, HomeworkStatus.completed);
+      expect(items[3].status, HomeworkStatus.pending);
+      expect(items[3].endTime, isNull);
     });
   });
 

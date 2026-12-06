@@ -187,33 +187,213 @@ void main() {
   });
 
   group('ClassroomGatewayImpl & HomeworkGatewayImpl & NoticeGatewayImpl', () {
-    test('ClassroomGatewayImpl fetches options and queries rooms', () async {
+    test('ClassroomGatewayImpl fetches options, buildings, and queries rooms', () async {
+      final tokenDelegate = _FakeYdjwxtTokenDelegate()..token = 'mock-token';
       final dio = Dio()
         ..httpClientAdapter = _MockAdapter((options) async {
-          if (options.path.contains('kxClassRoomIndex')) {
-            return _htmlBody('<div id="jxlCondition"><a>十教</a></div>');
+          expect(options.headers['token'], 'mock-token');
+          if (options.path.endsWith('/getGgjxzlDate')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'startDate': '2026,09,01', 'endDate': '2027,01,15'},
+              ],
+            });
           }
-          expect(options.queryParameters['jxl'], '十教');
-          expect(options.queryParameters['week'], '1');
-          expect(options.queryParameters['zc'], '5');
+          if (options.path.endsWith('/nodeLIst')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'nodeName': '01', 'nodeId': '01'},
+                {'nodeName': '02', 'nodeId': '02'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/campusList')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'campusName': '主校区', 'campusId': '1'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/tchBuildingList')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'buildingName': '测试教学楼', 'buildingId': '01'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/getzzdzdb')) {
+            return _jsonBody({
+              'code': 1,
+              'msg': 'success',
+              'data': [
+                {'dmmc': '一般教室', 'dm': '01'},
+              ],
+            });
+          }
+          expect(options.path.endsWith('/student/getIdleClassroom'), isTrue);
+          expect(options.queryParameters['date'], '2026-09-07');
+          expect(options.queryParameters['nodeId'], '0102');
+          expect(options.queryParameters['buildingId'], '01');
+          expect(options.queryParameters['fjxsjdm'], '');
           return _jsonBody({
+            'code': '1',
+            'Msg': 'success',
             'data': [
-              {'JSMC': '十教S301', 'ZWS': '60'},
+              {
+                'teachingBuildingName': '主校区-测试教学楼',
+                'classroomList': [
+                  {
+                    'classroomId': '1001',
+                    'classroomnumber': '1001',
+                    'classroomname': '测试教学楼101',
+                    'seatnumber': '60',
+                    'xqmc': '主校区',
+                    'idletime': '0102小节',
+                    'time': '2026-09-07',
+                    'sfzy': '',
+                  },
+                ],
+              },
             ],
           });
         });
 
-      final gateway = ClassroomGatewayImpl(dio: dio);
-      final options = await gateway.fetchOptions();
-      expect(options.buildings, ['十教']);
-      final rooms = await gateway.queryClassrooms(
-        building: '十教',
-        week: '5',
-        jc: '01-02',
-        day: '1',
+      final gateway = ClassroomGatewayImpl(
+        dio: dio,
+        tokenDelegate: tokenDelegate,
       );
-      expect(rooms.single.jsmc, '十教S301');
+      final options = await gateway.fetchOptions();
+      expect(options.campuses.single.campusName, '主校区');
+      expect(options.buildings.single.buildingId, '01');
+      expect(options.nodes.length, 2);
+      expect(options.roomTypes.single.code, '01');
+      expect(options.dateRange?.startDate, DateTime(2026, 9, 1));
+
+      final buildings = await gateway.fetchBuildings(campusId: '1');
+      expect(buildings.single.buildingName, '测试教学楼');
+
+      final rooms = await gateway.queryClassrooms(
+        date: '2026-09-07',
+        nodeId: '0102',
+        buildingId: '01',
+      );
+      expect(rooms.single.jsmc, '测试教学楼101');
+      expect(rooms.single.zws, '60');
+      expect(rooms.single.buildingName, '主校区-测试教学楼');
     });
+
+    test(
+      'ClassroomGatewayImpl supports borrow config, reviewers, submit, records, and revoke',
+      () async {
+        final tokenDelegate = _FakeYdjwxtTokenDelegate()..token = 'tk-1';
+        final requests = <RequestOptions>[];
+        final dio = Dio()
+          ..httpClientAdapter = _MockAdapter((options) async {
+            requests.add(options);
+            final path = options.uri.path;
+            if (path.endsWith('/jiaoshijieyong/queryJsjyKz')) {
+              return _jsonBody({
+                'code': '1',
+                'data': {
+                  'kzzs': '2',
+                  'lxfssfbt': '0',
+                  'istsrycode': '0',
+                  'tips': '借用须知',
+                },
+              });
+            }
+            if (path.endsWith('/selectReviewer')) {
+              return _jsonBody({
+                'code': '1',
+                'data': [
+                  {
+                    'userid': 'u-1',
+                    'useraccount': '1001',
+                    'userrealname': '张三(学院)',
+                  },
+                ],
+              });
+            }
+            if (path.endsWith('/teacher/saveborrowingClassrooms')) {
+              return _jsonBody({'code': '1', 'Msg': 'success'});
+            }
+            if (path.endsWith('/teacher/myBorrowingClassrooms')) {
+              return _jsonBody({
+                'code': '1',
+                'Msg': 'success',
+                'data': [
+                  {
+                    'courseName': '十教101',
+                    'jsmc': '十教101',
+                    'weekly': '5',
+                    'dayweek': '星期一',
+                    'classroomCapacity': '60',
+                    'node': '0102',
+                    'campus': '主校区',
+                    'tchBuilding': '第十教学楼',
+                    'state': '待审核',
+                    'remarks': '社团活动',
+                    'phone': '13800138000',
+                    'ywinstanceid': 'sh-1',
+                    'jsjyid': 'jy-1',
+                  },
+                ],
+              });
+            }
+            return _jsonBody({'code': '1', 'Msg': 'success'});
+          });
+
+        final gateway = ClassroomGatewayImpl(
+          dio: dio,
+          tokenDelegate: tokenDelegate,
+        );
+
+        final config = await gateway.fetchBorrowConfig();
+        expect(config.minReasonLength, 2);
+        expect(config.phoneRequired, isFalse);
+        expect(config.skipReviewer, isFalse);
+        expect(config.tips, '借用须知');
+
+        final reviewers = await gateway.fetchBorrowReviewers(classroomId: '1076');
+        expect(reviewers.single.userId, 'u-1');
+        expect(reviewers.single.userRealName, '张三(学院)');
+        expect(requests.last.queryParameters['jsbh'], '1076');
+        expect(requests.last.queryParameters['ywcode'], '007');
+
+        await gateway.submitBorrowApplication(
+          const ClassroomBorrowRequest(
+            classroomId: '1076',
+            borrowDate: '2026-12-10',
+            nodeNumber: '0102',
+            applyReason: '社团会议',
+            phone: '13800138000',
+            userIds: 'u-1',
+          ),
+        );
+        expect(requests.last.data['borrwdata'], '2026-12-10');
+        expect(requests.last.data['nodeNumber'], '0102');
+
+        final records = await gateway.fetchBorrowRecords();
+        expect(records.single.classroomName, '十教101');
+        expect(records.single.canRevoke, isTrue);
+
+        await gateway.revokeBorrowApplication(
+          shid: records.single.ywInstanceId,
+          jyid: records.single.jsjyId,
+        );
+        expect(requests.last.uri.path, endsWith('/examine/jsjy_cs'));
+        expect(requests.last.queryParameters['shid'], 'sh-1');
+        expect(requests.last.queryParameters['jyid'], 'jy-1');
+      },
+    );
 
     test('HomeworkGatewayImpl fetches and parses HTML', () async {
       final dio = Dio()
@@ -282,6 +462,25 @@ void main() {
 
       return401 = true;
       expect(
+        () => gateway.fetchMessageList(),
+        throwsA(isA<SessionExpiredException>()),
+      );
+    });
+
+    test('NoticeGatewayImpl maps Chaoxing login HTML redirect to SessionExpiredException', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _MockAdapter((_) async {
+          return ResponseBody.fromString(
+            '<html><body><form action="https://passport2.chaoxing.com/login"></form></body></html>',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/html; charset=utf-8'],
+            },
+          );
+        });
+
+      final gateway = NoticeGatewayImpl(dio: dio);
+      await expectLater(
         () => gateway.fetchMessageList(),
         throwsA(isA<SessionExpiredException>()),
       );

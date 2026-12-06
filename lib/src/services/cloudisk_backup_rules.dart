@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+
 import '../models/cloudisk_backup_models.dart';
 
 /// 备份文件命名、挑选与三分支仲裁的**纯函数**集合（零 I/O）。
@@ -242,6 +246,9 @@ class CloudiskBackupRules {
     'languageCode',
     'courseReminderMinutes',
     'homeworkReminderHours',
+    'homeworkRepeatEnabled',
+    'homeworkRepeatIntervalMinutes',
+    'homeworkRemindAfterDue',
     'libraryReminderMinutes',
     'courseLiveEnabled',
     'flymeLiveEnabled',
@@ -249,6 +256,7 @@ class CloudiskBackupRules {
     'timetableShowEndTime',
     'manualFirstWeekMonday',
     'electricityRoom',
+    'electricityRoom2',
   ];
 
   /// `settings.appearance` 下以兼容轨覆盖的键。
@@ -268,8 +276,10 @@ class CloudiskBackupRules {
     'courses',
     'rawCourses',
     'timetableRules',
+    'courseReminderRules',
     'homeworkList',
     'examList',
+    'aiMemories',
   ];
 
   static Map<String, dynamic> _asRecord(Object? value) {
@@ -373,5 +383,503 @@ class CloudiskBackupRules {
       'settings': <String, dynamic>{},
       'localData': <String, dynamic>{},
     };
+  }
+
+  // ---------------------------------------------------------------------------
+  // 内容哈希去重 & 三路合并（3-Way Merge + Tombstones）
+  // ---------------------------------------------------------------------------
+
+  static const Set<String> _volatileTopLevelKeys = <String>{
+    'format',
+    'version',
+    'exportedAt',
+    'appVersion',
+    'syncMeta',
+  };
+
+  /// 需要按 `id` 进行三路合并并追踪软删除的集合键（位于 `localData` 下）。
+  static const Set<String> idKeyedCollectionKeys = <String>{
+    'homeworkList',
+    'examList',
+    'timetableRules',
+    'aiMemories',
+  };
+
+  /// `settings` 下需要递归按子键三路合并的嵌套 Map 键。
+  static const Set<String> nestedMergeSettingsKeys = <String>{
+    'appearance',
+    'ai',
+    'timetableSubscription',
+    'customCourseColors',
+  };
+
+  /// 软删除标记保留天数（超过后自动过期清理）。
+  static const Duration tombstoneTtl = Duration(days: 30);
+
+  /// 计算备份载荷的规范化 SHA-256 哈希（忽略 `exportedAt`/`appVersion`/`format` 等易变头信息）。
+  ///
+  /// 用于在上传前判定本地数据是否真正发生变更，避免无意义的全量上传。
+  static String computeContentHash(Map<String, dynamic> backup) {
+    final normalized = <String, dynamic>{};
+    final keys = backup.keys.where((k) => !_volatileTopLevelKeys.contains(k)).toList()
+      ..sort();
+    for (final k in keys) {
+      normalized[k] = _canonicalize(backup[k]);
+    }
+    final canonicalJson = jsonEncode(normalized);
+    return sha256.convert(utf8.encode(canonicalJson)).toString();
+  }
+
+  static Object? _canonicalize(Object? value) {
+    if (value is Map) {
+      final sorted = <String, dynamic>{};
+      final keys = value.keys.map((k) => '$k').toList()..sort();
+      for (final k in keys) {
+        sorted[k] = _canonicalize(value[k]);
+      }
+      return sorted;
+    }
+    if (value is List) {
+      return value.map(_canonicalize).toList(growable: false);
+    }
+    return value;
+  }
+
+  static bool _deepEquals(Object? a, Object? b) {
+    if (identical(a, b)) return true;
+    if (a is Map && b is Map) {
+      if (a.length != b.length) return false;
+      for (final entry in a.entries) {
+        if (!b.containsKey(entry.key)) return false;
+        if (!_deepEquals(entry.value, b[entry.key])) return false;
+      }
+      return true;
+    }
+    if (a is List && b is List) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (!_deepEquals(a[i], b[i])) return false;
+      }
+      return true;
+    }
+    return a == b;
+  }
+
+  static DateTime? _parseIso(Object? value) {
+    if (value is! String || value.isEmpty) return null;
+    return DateTime.tryParse(value)?.toUtc();
+  }
+
+  /// 比较两份文档的 `exportedAt`；若 `remote` 严格更新则返回 `true`。
+  static bool _isRemoteNewer(
+    Map<String, dynamic> local,
+    Map<String, dynamic> remote,
+  ) {
+    final localTime = _parseIso(local['exportedAt']);
+    final remoteTime = _parseIso(remote['exportedAt']);
+    if (remoteTime != null && localTime != null) {
+      return remoteTime.isAfter(localTime);
+    }
+    return remoteTime != null && localTime == null;
+  }
+
+  /// 三路合并（`base` / `local` / `remote`）。
+  ///
+  /// - [hasBase] 为 `true` 时，对每个字段独立做三路差分：
+  ///   - 仅一侧相对 `base` 发生变更 → 采纳变更侧；
+  ///   - 两侧均未变更 → 保持不变；
+  ///   - 两侧同时改了同一字段 → 按 `exportedAt`（或集合内条目的 `updatedAt`）仲裁。
+  /// - [hasBase] 为 `false`（例如老版本升级首次同步且本地已有离线修改）：
+  ///   - 对缺失键从 `remote` 补齐，集合按 ID + Tombstone 合并，标量冲突保留 `local`。
+  static Map<String, dynamic> threeWayMerge({
+    required Map<String, dynamic> base,
+    required Map<String, dynamic> local,
+    required Map<String, dynamic> remote,
+    String modernFormat = CloudiskBackupFormat.modern,
+    DateTime? now,
+    bool hasBase = true,
+  }) {
+    final effectiveNow = (now ?? DateTime.now()).toUtc();
+    final remoteNewer = hasBase ? _isRemoteNewer(local, remote) : false;
+
+    final merged = <String, dynamic>{
+      'format': modernFormat,
+      'version': CloudiskBackupFormat.version,
+      'exportedAt': effectiveNow.toIso8601String(),
+      'appVersion': local['appVersion'] ?? remote['appVersion'],
+    };
+
+    // 顶级未知字段三路合并
+    final topKeys = <String>{
+      ...base.keys,
+      ...local.keys,
+      ...remote.keys,
+    }..removeAll(<String>{
+        'format',
+        'version',
+        'exportedAt',
+        'appVersion',
+        'settings',
+        'localData',
+      });
+    for (final key in topKeys) {
+      final mergedVal = _mergeScalarOrOpaque(
+        hasBase: hasBase,
+        inBase: base.containsKey(key),
+        baseVal: base[key],
+        inLocal: local.containsKey(key),
+        localVal: local[key],
+        inRemote: remote.containsKey(key),
+        remoteVal: remote[key],
+        preferRemoteOnConflict: remoteNewer,
+      );
+      if (mergedVal.present) {
+        merged[key] = mergedVal.value;
+      }
+    }
+
+    // 1. settings 三路合并（支持嵌套 Map 子键独立合并）
+    merged['settings'] = _mergeSettingsMap(
+      base: _asRecord(base['settings']),
+      local: _asRecord(local['settings']),
+      remote: _asRecord(remote['settings']),
+      hasBase: hasBase,
+      remoteNewer: remoteNewer,
+    );
+
+    // 2. localData 三路合并（标量/Blob + ID 集合 + Tombstones）
+    merged['localData'] = _mergeLocalDataMap(
+      base: _asRecord(base['localData']),
+      local: _asRecord(local['localData']),
+      remote: _asRecord(remote['localData']),
+      hasBase: hasBase,
+      remoteNewer: remoteNewer,
+      now: effectiveNow,
+    );
+
+    return merged;
+  }
+
+  static ({bool present, Object? value}) _mergeScalarOrOpaque({
+    required bool hasBase,
+    required bool inBase,
+    required Object? baseVal,
+    required bool inLocal,
+    required Object? localVal,
+    required bool inRemote,
+    required Object? remoteVal,
+    required bool preferRemoteOnConflict,
+  }) {
+    if (!hasBase) {
+      if (inLocal && localVal != null) return (present: true, value: localVal);
+      if (inRemote) return (present: true, value: remoteVal);
+      if (inLocal) return (present: true, value: localVal);
+      return (present: false, value: null);
+    }
+
+    final localSameAsBase =
+        inLocal == inBase && (!inLocal || _deepEquals(localVal, baseVal));
+    final remoteSameAsBase =
+        inRemote == inBase && (!inRemote || _deepEquals(remoteVal, baseVal));
+
+    if (localSameAsBase && remoteSameAsBase) {
+      return (present: inBase, value: baseVal);
+    }
+    if (localSameAsBase && !remoteSameAsBase) {
+      return (present: inRemote, value: remoteVal);
+    }
+    if (!localSameAsBase && remoteSameAsBase) {
+      return (present: inLocal, value: localVal);
+    }
+
+    if (_deepEquals(localVal, remoteVal) && inLocal == inRemote) {
+      return (present: inLocal, value: localVal);
+    }
+    if (preferRemoteOnConflict) {
+      return (present: inRemote, value: remoteVal);
+    }
+    return (present: inLocal, value: localVal);
+  }
+
+  static Map<String, dynamic> _mergeSettingsMap({
+    required Map<String, dynamic> base,
+    required Map<String, dynamic> local,
+    required Map<String, dynamic> remote,
+    required bool hasBase,
+    required bool remoteNewer,
+  }) {
+    final result = <String, dynamic>{};
+    final allKeys = <String>{...base.keys, ...local.keys, ...remote.keys};
+
+    for (final key in allKeys) {
+      if (nestedMergeSettingsKeys.contains(key)) {
+        final baseSub = _asRecord(base[key]);
+        final localSub = _asRecord(local[key]);
+        final remoteSub = _asRecord(remote[key]);
+        if (localSub.isEmpty && remoteSub.isEmpty && baseSub.isEmpty) {
+          if (local.containsKey(key) || remote.containsKey(key)) {
+            result[key] = local[key] ?? remote[key];
+          }
+          continue;
+        }
+        final subResult = <String, dynamic>{};
+        final subKeys = <String>{
+          ...baseSub.keys,
+          ...localSub.keys,
+          ...remoteSub.keys,
+        };
+        for (final subKey in subKeys) {
+          final mergedSub = _mergeScalarOrOpaque(
+            hasBase: hasBase,
+            inBase: baseSub.containsKey(subKey),
+            baseVal: baseSub[subKey],
+            inLocal: localSub.containsKey(subKey),
+            localVal: localSub[subKey],
+            inRemote: remoteSub.containsKey(subKey),
+            remoteVal: remoteSub[subKey],
+            preferRemoteOnConflict: remoteNewer,
+          );
+          if (mergedSub.present) {
+            subResult[subKey] = mergedSub.value;
+          }
+        }
+        if (subResult.isNotEmpty ||
+            local.containsKey(key) ||
+            remote.containsKey(key)) {
+          result[key] = subResult;
+        }
+        continue;
+      }
+
+      final mergedVal = _mergeScalarOrOpaque(
+        hasBase: hasBase,
+        inBase: base.containsKey(key),
+        baseVal: base[key],
+        inLocal: local.containsKey(key),
+        localVal: local[key],
+        inRemote: remote.containsKey(key),
+        remoteVal: remote[key],
+        preferRemoteOnConflict: remoteNewer,
+      );
+      if (mergedVal.present) {
+        result[key] = mergedVal.value;
+      }
+    }
+
+    return result;
+  }
+
+  static Map<String, dynamic> _mergeLocalDataMap({
+    required Map<String, dynamic> base,
+    required Map<String, dynamic> local,
+    required Map<String, dynamic> remote,
+    required bool hasBase,
+    required bool remoteNewer,
+    required DateTime now,
+  }) {
+    final result = <String, dynamic>{};
+    final allKeys = <String>{...base.keys, ...local.keys, ...remote.keys}
+      ..remove('deletedRecords');
+
+    final mergedTombstones = <String, List<Map<String, dynamic>>>{};
+    final baseDeleted = _asRecord(base['deletedRecords']);
+    final localDeleted = _asRecord(local['deletedRecords']);
+    final remoteDeleted = _asRecord(remote['deletedRecords']);
+
+    for (final key in allKeys) {
+      if (idKeyedCollectionKeys.contains(key)) {
+        final colResult = _mergeIdKeyedCollection(
+          baseList: _asList(base[key]),
+          localList: _asList(local[key]),
+          remoteList: _asList(remote[key]),
+          baseTombstones: _asList(baseDeleted[key]),
+          localTombstones: _asList(localDeleted[key]),
+          remoteTombstones: _asList(remoteDeleted[key]),
+          hasBase: hasBase,
+          remoteNewer: remoteNewer,
+          now: now,
+        );
+        if (local.containsKey(key) ||
+            remote.containsKey(key) ||
+            colResult.items.isNotEmpty) {
+          result[key] = colResult.items;
+        }
+        if (colResult.tombstones.isNotEmpty) {
+          mergedTombstones[key] = colResult.tombstones;
+        }
+        continue;
+      }
+
+      final mergedVal = _mergeScalarOrOpaque(
+        hasBase: hasBase,
+        inBase: base.containsKey(key),
+        baseVal: base[key],
+        inLocal: local.containsKey(key),
+        localVal: local[key],
+        inRemote: remote.containsKey(key),
+        remoteVal: remote[key],
+        preferRemoteOnConflict: remoteNewer,
+      );
+      if (mergedVal.present) {
+        result[key] = mergedVal.value;
+      }
+    }
+
+    if (mergedTombstones.isNotEmpty) {
+      result['deletedRecords'] = mergedTombstones;
+    }
+
+    return result;
+  }
+
+  static List<dynamic> _asList(Object? value) {
+    return value is List ? List<dynamic>.from(value) : <dynamic>[];
+  }
+
+  static ({List<dynamic> items, List<Map<String, dynamic>> tombstones})
+      _mergeIdKeyedCollection({
+    required List<dynamic> baseList,
+    required List<dynamic> localList,
+    required List<dynamic> remoteList,
+    required List<dynamic> baseTombstones,
+    required List<dynamic> localTombstones,
+    required List<dynamic> remoteTombstones,
+    required bool hasBase,
+    required bool remoteNewer,
+    required DateTime now,
+  }) {
+    Map<String, Map<String, dynamic>> indexById(List<dynamic> list) {
+      final map = <String, Map<String, dynamic>>{};
+      for (final raw in list) {
+        if (raw is! Map) continue;
+        final item = _asRecord(raw);
+        final id = item['id']?.toString();
+        if (id != null && id.isNotEmpty) {
+          map[id] = item;
+        }
+      }
+      return map;
+    }
+
+    final baseMap = indexById(baseList);
+    final localMap = indexById(localList);
+    final remoteMap = indexById(remoteList);
+
+    // 1. 聚合显式 tombstones（id -> 最新 deletedAt）
+    final tombstones = <String, DateTime>{};
+    void absorbTombstones(List<dynamic> rawList) {
+      for (final raw in rawList) {
+        if (raw is! Map) continue;
+        final id = raw['id']?.toString();
+        final deletedAt = _parseIso(raw['deletedAt']);
+        if (id == null || id.isEmpty || deletedAt == null) continue;
+        if (now.difference(deletedAt) > tombstoneTtl) continue;
+        final prev = tombstones[id];
+        if (prev == null || deletedAt.isAfter(prev)) {
+          tombstones[id] = deletedAt;
+        }
+      }
+    }
+
+    absorbTombstones(baseTombstones);
+    absorbTombstones(localTombstones);
+    absorbTombstones(remoteTombstones);
+
+    // 2. 通过 base 自动推导隐式删除（无需改造所有 UI 删除点即可同步删除）
+    if (hasBase) {
+      for (final id in baseMap.keys) {
+        final inLocal = localMap.containsKey(id);
+        final inRemote = remoteMap.containsKey(id);
+        if (!inLocal && inRemote && _deepEquals(remoteMap[id], baseMap[id])) {
+          tombstones.putIfAbsent(id, () => now);
+        } else if (!inRemote &&
+            inLocal &&
+            _deepEquals(localMap[id], baseMap[id])) {
+          tombstones.putIfAbsent(id, () => now);
+        }
+      }
+    }
+
+    // 3. 逐 id 合并
+    final allIds = <String>{...localMap.keys, ...remoteMap.keys};
+    final mergedItems = <dynamic>[];
+
+    for (final id in allIds) {
+      final baseItem = baseMap[id];
+      final localItem = localMap[id];
+      final remoteItem = remoteMap[id];
+      final deletedAt = tombstones[id];
+
+      if (deletedAt != null) {
+        final localUpdated = _parseIso(localItem?['updatedAt']);
+        final remoteUpdated = _parseIso(remoteItem?['updatedAt']);
+        final resurrectedLocal =
+            localUpdated != null && localUpdated.isAfter(deletedAt);
+        final resurrectedRemote =
+            remoteUpdated != null && remoteUpdated.isAfter(deletedAt);
+        if (!resurrectedLocal && !resurrectedRemote) {
+          continue;
+        }
+        tombstones.remove(id);
+      }
+
+      if (localItem != null && remoteItem == null) {
+        if (hasBase &&
+            baseItem != null &&
+            _deepEquals(localItem, baseItem)) {
+          continue;
+        }
+        mergedItems.add(localItem);
+      } else if (remoteItem != null && localItem == null) {
+        if (hasBase &&
+            baseItem != null &&
+            _deepEquals(remoteItem, baseItem)) {
+          continue;
+        }
+        mergedItems.add(remoteItem);
+      } else if (localItem != null && remoteItem != null) {
+        if (hasBase && baseItem != null) {
+          final localSame = _deepEquals(localItem, baseItem);
+          final remoteSame = _deepEquals(remoteItem, baseItem);
+          if (localSame && !remoteSame) {
+            mergedItems.add(remoteItem);
+            continue;
+          }
+          if (!localSame && remoteSame) {
+            mergedItems.add(localItem);
+            continue;
+          }
+        }
+        if (_deepEquals(localItem, remoteItem)) {
+          mergedItems.add(localItem);
+          continue;
+        }
+        final localUpdated = _parseIso(localItem['updatedAt']);
+        final remoteUpdated = _parseIso(remoteItem['updatedAt']);
+        if (localUpdated != null && remoteUpdated != null) {
+          mergedItems
+              .add(remoteUpdated.isAfter(localUpdated) ? remoteItem : localItem);
+        } else {
+          mergedItems.add(remoteNewer ? remoteItem : localItem);
+        }
+      }
+    }
+
+    // 保留没有 id 的孤立条目（防御性兜底）
+    for (final raw in localList) {
+      if (raw is Map && (raw['id'] == null || '${raw['id']}'.isEmpty)) {
+        mergedItems.add(raw);
+      }
+    }
+
+    final tombstoneList = tombstones.entries
+        .where((e) => now.difference(e.value) <= tombstoneTtl)
+        .map((e) => <String, dynamic>{
+              'id': e.key,
+              'deletedAt': e.value.toUtc().toIso8601String(),
+            })
+        .toList(growable: false);
+
+    return (items: mergedItems, tombstones: tombstoneList);
   }
 }

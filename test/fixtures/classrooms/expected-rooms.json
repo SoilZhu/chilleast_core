@@ -1,13 +1,40 @@
 [
   {
+    "classroomId": "",
+    "classroomnumber": "",
+    "classroomname": "十教305",
+    "seatnumber": "60",
+    "xqmc": "",
+    "teachingBuildingName": "",
+    "idletime": "",
+    "time": "",
+    "sfzy": "",
     "JSMC": "十教305",
     "ZWS": "60"
   },
   {
+    "classroomId": "",
+    "classroomnumber": "",
+    "classroomname": "十教307",
+    "seatnumber": "48",
+    "xqmc": "",
+    "teachingBuildingName": "",
+    "idletime": "",
+    "time": "",
+    "sfzy": "",
     "JSMC": "十教307",
     "ZWS": "48"
   },
   {
+    "classroomId": "",
+    "classroomnumber": "",
+    "classroomname": "九教201",
+    "seatnumber": "120",
+    "xqmc": "",
+    "teachingBuildingName": "",
+    "idletime": "",
+    "time": "",
+    "sfzy": "",
     "JSMC": "九教201",
     "ZWS": "120"
   }

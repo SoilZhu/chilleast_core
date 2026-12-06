@@ -64,6 +64,9 @@ class NoticeGatewayImpl implements NoticeGateway {
 
       final data = response.data;
       if (data is! Map) {
+        if (_looksLikeLoginRedirect(response, data)) {
+          throw const SessionExpiredException('登录状态失效,请在个人中心重新登录', '401');
+        }
         throw const UpstreamChangedException('Unexpected notice list payload');
       }
       return NoticeParser.parseNoticeListJson(data.cast<String, dynamic>());
@@ -95,10 +98,16 @@ class NoticeGatewayImpl implements NoticeGateway {
 
       final data = response.data;
       if (data is! Map) {
+        if (_looksLikeLoginRedirect(response, data)) {
+          throw const SessionExpiredException('登录状态失效,请在个人中心重新登录', '401');
+        }
         throw const UpstreamChangedException('Unexpected notice detail payload');
       }
       return NoticeParser.parseNoticeDetailJson(data.cast<String, dynamic>());
     } on DioException catch (e, st) {
+      if (e.response?.statusCode == 401) {
+        throw const SessionExpiredException('登录状态失效,请在个人中心重新登录', '401');
+      }
       throw NetworkFailureException(
         '获取详情失败: ${e.message}',
         e.response?.statusCode?.toString(),
@@ -106,6 +115,23 @@ class NoticeGatewayImpl implements NoticeGateway {
         st,
       );
     }
+  }
+
+  bool _looksLikeLoginRedirect(Response<dynamic> response, dynamic data) {
+    final host = response.realUri.host.toLowerCase();
+    final path = response.realUri.path.toLowerCase();
+    if (host.contains('passport') ||
+        path.contains('/cas/login') ||
+        path.contains('/login')) {
+      return true;
+    }
+    if (data is String) {
+      final lower = data.toLowerCase();
+      return lower.contains('passport2.chaoxing.com') ||
+          lower.contains('/cas/login') ||
+          lower.contains('<html');
+    }
+    return false;
   }
 
   @override

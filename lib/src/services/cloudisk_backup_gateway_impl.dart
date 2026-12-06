@@ -36,6 +36,16 @@ class CloudiskBackupGatewayImpl implements CloudiskBackupGateway {
   final int _maxListPages;
 
   @override
+  Future<CloudiskBackupArbitration?> peekLatestBackup() async {
+    final session = await _cloudisk.ensureSession();
+    final entries = await _listAllBackupEntries(session.rootDirId);
+    return CloudiskBackupRules.decide(
+      CloudiskBackupRules.pickLatest(entries, CloudiskBackupTrack.modern),
+      CloudiskBackupRules.pickLatest(entries, CloudiskBackupTrack.legacy),
+    );
+  }
+
+  @override
   Future<LoadedCloudiskBackup> readLatestBackup() async {
     final session = await _cloudisk.ensureSession();
     final entries = await _listAllBackupEntries(session.rootDirId);
@@ -116,6 +126,7 @@ class CloudiskBackupGatewayImpl implements CloudiskBackupGateway {
   Future<WrittenCloudiskBackup> writeBackup(
     Map<String, dynamic> backup, {
     String? previousSlot,
+    DateTime? timestamp,
   }) async {
     // previousSlot 保留在签名里（便于将来恢复 A/B 轮换），但当前固定用 b。
     final session = await _cloudisk.ensureSession();
@@ -126,7 +137,7 @@ class CloudiskBackupGatewayImpl implements CloudiskBackupGateway {
     final requestedTrack = backup['format'] == CloudiskBackupFormat.modern
         ? CloudiskBackupTrack.modern
         : CloudiskBackupTrack.legacy;
-    final now = DateTime.now();
+    final now = timestamp ?? DateTime.now();
 
     // 先列一次目录：既要确认文件名不冲突，也为稍后的收敛清理省一次往返。
     // 列目录失败不阻塞写入 —— 备份写进去比清理更重要，清理可以下次再说。

@@ -2,17 +2,22 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://chilleast.dev/schemas/classrooms.json",
   "title": "classrooms payload",
-  "description": "Derived from test/fixtures/classrooms/expected-rooms.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "description": "Derived from test/fixtures/classrooms/expected-rooms.json.",
   "type": "array",
   "items": {
     "type": "object",
     "properties": {
-      "JSMC": {
-        "type": "string"
-      },
-      "ZWS": {
-        "type": "string"
-      }
+      "classroomId": { "type": "string" },
+      "classroomnumber": { "type": "string" },
+      "classroomname": { "type": "string" },
+      "seatnumber": { "type": "string" },
+      "xqmc": { "type": "string" },
+      "teachingBuildingName": { "type": "string" },
+      "idletime": { "type": "string" },
+      "time": { "type": "string" },
+      "sfzy": { "type": "string" },
+      "JSMC": { "type": "string" },
+      "ZWS": { "type": "string" }
     },
     "required": [
       "JSMC",

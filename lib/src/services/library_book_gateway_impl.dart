@@ -19,6 +19,8 @@ class LibraryBookGatewayImpl implements LibraryBookGateway {
             : baseUrl;
 
   static const String defaultBaseUrl = 'https://superlib.hunau.edu.cn';
+  static const String defaultBorrowEntryUrl =
+      'https://v25.chaoxing.com/mobilelib/commonWebApp/opacinfo';
 
   final Dio _dio;
   final CampusLogger? _logger;
@@ -209,6 +211,115 @@ class LibraryBookGatewayImpl implements LibraryBookGateway {
     } on DioException catch (e, st) {
       throw NetworkFailureException(
         '获取图书详情失败: ${e.message}',
+        e.response?.statusCode?.toString(),
+        e,
+        st,
+      );
+    }
+  }
+
+  @override
+  Future<LibraryBorrowStatus> getBorrowingRecords({
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      var currentUri = Uri.parse(defaultBorrowEntryUrl);
+      late Response<dynamic> response;
+
+      for (var hop = 0; hop < 10; hop++) {
+        response = await _dio.getUri<dynamic>(
+          currentUri,
+          cancelToken: cancelToken,
+          options: Options(
+            headers: {
+              ..._defaultHeaders,
+              if (currentUri.host.contains('chaoxing.com'))
+                'Referer': 'https://v25.chaoxing.com/',
+            },
+            responseType: ResponseType.plain,
+            followRedirects: false,
+            validateStatus: (status) => status != null && status < 400,
+            receiveTimeout: const Duration(seconds: 60),
+          ),
+        );
+
+        final statusCode = response.statusCode ?? 0;
+        if (statusCode >= 300 && statusCode < 400) {
+          final location = response.headers.value('location');
+          if (location == null || location.isEmpty) break;
+          currentUri = currentUri.resolve(location);
+          continue;
+        }
+        break;
+      }
+
+      if (response.statusCode != 200) {
+        throw NetworkFailureException(
+          '获取借阅记录失败: HTTP ${response.statusCode}',
+          response.statusCode?.toString(),
+        );
+      }
+
+      final html = response.data?.toString() ?? '';
+      final finalUri = currentUri.toString();
+      if (finalUri.contains('showLogin') ||
+          finalUri.contains('passport2.chaoxing.com') ||
+          html.contains('[501001]')) {
+        throw SessionExpiredException('超星登录态已失效，请重新登录');
+      }
+
+      return LibraryBookParser.parseBorrowStatusFromHtml(html);
+    } on DioException catch (e, st) {
+      if (e.type == DioExceptionType.cancel) {
+        return LibraryBorrowStatus.empty;
+      }
+      throw NetworkFailureException(
+        '获取借阅记录失败: ${e.message}',
+        e.response?.statusCode?.toString(),
+        e,
+        st,
+      );
+    }
+  }
+
+  @override
+  Future<LibraryRenewResult> renewBook({
+    required String sn,
+    required String token,
+    required String renewParam,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final response = await _dio.post<dynamic>(
+        '$_baseUrl/sms/opac/user/renewAjax.action',
+        data: {
+          'sn': sn,
+          'xc': '3',
+          'tokenStr': token,
+          'renewParam': renewParam,
+          'schoolid': '193',
+        },
+        cancelToken: cancelToken,
+        options: Options(
+          headers: {
+            ..._defaultHeaders,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          responseType: ResponseType.json,
+        ),
+      );
+
+      if (response.statusCode != 200) {
+        throw NetworkFailureException(
+          '续借失败: HTTP ${response.statusCode}',
+          response.statusCode?.toString(),
+        );
+      }
+
+      return LibraryBookParser.parseRenewResultFromJson(response.data);
+    } on DioException catch (e, st) {
+      throw NetworkFailureException(
+        '续借失败: ${e.message}',
         e.response?.statusCode?.toString(),
         e,
         st,

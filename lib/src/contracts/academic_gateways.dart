@@ -42,17 +42,47 @@ abstract interface class ExamGateway {
   Future<List<ExamScheduleModel>> fetchExams({DateTime? now});
 }
 
-/// Pure-Dart gateway interface for HUNAU portal empty classroom queries.
+/// Pure-Dart gateway interface for YDJWXT empty classroom queries.
 abstract interface class ClassroomGateway {
-  /// Fetches available buildings, sections, weeks, and days.
-  Future<ClassroomInquiryOptions> fetchOptions();
+  /// Fetches available campuses, buildings, nodes, room types, and date range.
+  Future<ClassroomInquiryOptions> fetchOptions({String campusId = ''});
 
-  /// Queries empty classrooms matching the given filter criteria.
+  /// Fetches teaching buildings filtered by optional [campusId].
+  Future<List<ClassroomBuilding>> fetchBuildings({String campusId = ''});
+
+  /// Queries empty classrooms matching the given filter criteria on YDJWXT.
   Future<List<ClassroomModel>> queryClassrooms({
-    required String building,
-    required String week,
-    required String jc,
-    required String day,
+    required String date,
+    required String nodeId,
+    String buildingId = '',
+    String roomTypeCode = '',
+  });
+
+  /// Fetches classroom borrow rules and instructions (`/jiaoshijieyong/queryJsjyKz`).
+  Future<ClassroomBorrowConfig> fetchBorrowConfig();
+
+  /// Fetches available reviewers for [classroomId] (`/selectReviewer`).
+  Future<List<ClassroomReviewer>> fetchBorrowReviewers({
+    required String classroomId,
+    String ywcode = '007',
+  });
+
+  /// Uploads an optional attachment before submitting (`/jsjysq/upload`).
+  Future<void> uploadBorrowAttachment({
+    required List<int> bytes,
+    required String filename,
+  });
+
+  /// Submits a classroom borrow application (`/teacher/saveborrowingClassrooms`).
+  Future<void> submitBorrowApplication(ClassroomBorrowRequest request);
+
+  /// Fetches the user's classroom borrow records (`/teacher/myBorrowingClassrooms`).
+  Future<List<ClassroomBorrowRecord>> fetchBorrowRecords();
+
+  /// Revokes a pending classroom borrow application (`/examine/jsjy_cs`).
+  Future<void> revokeBorrowApplication({
+    required String shid,
+    required String jyid,
   });
 }
 
@@ -161,4 +191,15 @@ abstract interface class LibraryBookGateway {
 
   /// Fetches detailed metadata and physical holdings for [book].
   Future<LibraryBookDetail> fetchBookDetail(LibraryBook book);
+
+  /// Fetches the user's current OPAC borrowing records.
+  Future<LibraryBorrowStatus> getBorrowingRecords({CancelToken? cancelToken});
+
+  /// Renews a borrowed book via OPAC `renewAjax.action`.
+  Future<LibraryRenewResult> renewBook({
+    required String sn,
+    required String token,
+    required String renewParam,
+    CancelToken? cancelToken,
+  });
 }

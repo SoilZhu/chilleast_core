@@ -191,7 +191,10 @@ class ExamGatewayImpl implements ExamGateway {
       try {
         final contentResult = await fetchExamDetailContent(taskUrl);
         if (contentResult != null) {
-          final detailInfo = ExamParser.parseExamDetailHtml(contentResult.html);
+          final detailInfo = ExamParser.parseExamDetailHtml(
+            contentResult.html,
+            referenceTime: now,
+          );
           if (detailInfo != null) {
             examResults.add(ExamScheduleModel(
               id: id,

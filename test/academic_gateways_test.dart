@@ -466,6 +466,25 @@ void main() {
         throwsA(isA<SessionExpiredException>()),
       );
     });
+
+    test('NoticeGatewayImpl maps Chaoxing login HTML redirect to SessionExpiredException', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _MockAdapter((_) async {
+          return ResponseBody.fromString(
+            '<html><body><form action="https://passport2.chaoxing.com/login"></form></body></html>',
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/html; charset=utf-8'],
+            },
+          );
+        });
+
+      final gateway = NoticeGatewayImpl(dio: dio);
+      await expectLater(
+        () => gateway.fetchMessageList(),
+        throwsA(isA<SessionExpiredException>()),
+      );
+    });
   });
 
   group('LibraryGatewayImpl & LibraryBookGatewayImpl', () {

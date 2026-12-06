@@ -9,9 +9,12 @@ export 'src/auth/campus_session_manager.dart';
 export 'src/auth/cims_login.dart';
 export 'src/auth/portal_identity.dart';
 export 'src/bootstrap/campus_api.dart';
-export 'src/bootstrap/credential_source.dart';
-export 'src/bootstrap/file_key_value_store.dart';
-export 'src/bootstrap/jar_backed_cookie_store.dart';
+export 'src/bootstrap/credential_source.dart'
+    if (dart.library.js_interop) 'src/bootstrap/credential_source_stub.dart';
+export 'src/bootstrap/file_key_value_store.dart'
+    if (dart.library.js_interop) 'src/bootstrap/file_key_value_store_stub.dart';
+export 'src/bootstrap/jar_backed_cookie_store.dart'
+    if (dart.library.js_interop) 'src/bootstrap/jar_backed_cookie_store_stub.dart';
 export 'src/bootstrap/session_dio.dart';
 export 'src/contracts/academic_gateways.dart';
 export 'src/contracts/campus_card_gateway.dart';
@@ -86,4 +89,6 @@ export 'src/services/timetable_gateway_impl.dart';
 export 'src/services/timetable_rules_gateway_impl.dart';
 export 'src/services/transaction_gateway_impl.dart';
 export 'src/services/ydjwxt_token_delegate.dart';
+export 'src/server/server_api_client.dart';
+export 'src/server/server_gateways.dart';
 export 'src/utils/semester_utils.dart';

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -8,6 +7,8 @@ import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 import 'campus_cookie_jar.dart';
 import 'campus_endpoints.dart';
+import 'io_error_classifier_stub.dart'
+    if (dart.library.io) 'io_error_classifier_io.dart';
 
 /// Optional per-hop URI guard; returning `false` aborts the request.
 typedef CampusHostGuard = bool Function(Uri uri);
@@ -319,7 +320,7 @@ class CampusHttpClient {
         throw _mapDioException(error, currentUri);
       }
 
-      final setCookies = response.headers[HttpHeaders.setCookieHeader] ?? const [];
+      final setCookies = response.headers['set-cookie'] ?? const [];
       cookieJar.absorbFromResponse(currentUri, setCookies);
 
       final status = response.statusCode ?? 0;
@@ -339,7 +340,7 @@ class CampusHttpClient {
         );
       }
 
-      final location = _firstHeader(responseHeaders, HttpHeaders.locationHeader);
+      final location = _firstHeader(responseHeaders, 'location');
       if (location == null || location.isEmpty) {
         return CampusHttpResponse(
           statusCode: status,
@@ -446,40 +447,16 @@ class CampusHttpClient {
     String code;
     String reason;
 
-    if (error.type == DioExceptionType.badCertificate || cause is TlsException) {
-      final isCert = error.type == DioExceptionType.badCertificate ||
-          cause.toString().contains('CERTIFICATE_VERIFY_FAILED');
-      code = isCert ? 'tls_certificate' : 'tls_handshake';
-      reason = isCert
-          ? 'TLS 证书校验失败，请检查设备时间和网络代理'
-          : 'TLS 握手失败，请检查网络代理或网络拦截';
-    } else if (cause is SocketException &&
-        error.type != DioExceptionType.connectionTimeout) {
-      final msg = cause.message.toLowerCase();
-      if (msg.contains('failed host lookup') ||
-          msg.contains('name or service not known') ||
-          msg.contains('temporary failure in name resolution') ||
-          msg.contains('nodename nor servname')) {
-        code = 'dns_lookup';
-        reason = 'DNS 域名解析失败，请检查 DNS 或网络连接';
-      } else if (msg.contains('connection refused')) {
-        code = 'connection_refused';
-        reason = '服务器或代理拒绝连接';
-      } else if (msg.contains('connection reset') ||
-          msg.contains('connection abort')) {
-        code = 'connection_reset';
-        reason = '连接被服务器或中间网络重置';
-      } else if (msg.contains('network is unreachable') ||
-          msg.contains('no route to host')) {
-        code = 'network_unreachable';
-        reason = '没有可用的网络路由';
-      } else {
-        code = 'socket_error';
-        reason = '网络连接异常';
-      }
-    } else if (cause is HttpException) {
-      code = 'http_connection';
-      reason = 'HTTP 连接异常';
+    final ioInfo = error.type == DioExceptionType.connectionTimeout
+        ? null
+        : classifyIoError(cause);
+
+    if (error.type == DioExceptionType.badCertificate) {
+      code = 'tls_certificate';
+      reason = 'TLS 证书校验失败，请检查设备时间和网络代理';
+    } else if (ioInfo != null) {
+      code = ioInfo.code;
+      reason = ioInfo.reason;
     } else {
       code = error.type.name;
       switch (error.type) {

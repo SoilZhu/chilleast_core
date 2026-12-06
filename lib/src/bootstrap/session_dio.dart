@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
-import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 
 import '../auth/campus_cookie_jar.dart';
 import '../auth/campus_endpoints.dart';
@@ -9,7 +8,8 @@ import '../auth/campus_http_client.dart';
 import '../auth/campus_session_manager.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
-import 'jar_backed_cookie_store.dart';
+import 'cookie_interceptor_io.dart'
+    if (dart.library.js_interop) 'cookie_interceptor_stub.dart';
 
 /// 会话 Dio 与 [CampusSessionManager] 的联动契约。
 ///
@@ -129,10 +129,11 @@ class SessionDio {
       ),
     );
 
-    // Cookie 双向同步。
-    dioInstance.interceptors.add(
-      CookieManager(JarBackedCookieStore(cookieJar)),
-    );
+    // Cookie 双向同步（仅 IO 端；Web 由浏览器或服务端会话头承载）。
+    final cookieInterceptor = createCookieInterceptor(cookieJar);
+    if (cookieInterceptor != null) {
+      dioInstance.interceptors.add(cookieInterceptor);
+    }
 
     // 过期重登：放在 Cookie 拦截器之后，保证重放时已带上新 Cookie。
     if (detectSessionExpiry) {

@@ -47,35 +47,44 @@ void main() {
 
   group('ClassroomParser', () {
     test('parseInquiryOptionsHtml and parseClassroomsJson extract options and rooms', () {
-      const html = '''
-        <html><body>
-          <div id="jxlCondition"><a href="#">十教</a><a href="#">十一教</a></div>
-          <div id="jcCondition"><a href="#">01-02</a><a href="#">03-04</a></div>
-          <div id="zcCondition"><a href="#">1</a><a href="#">2</a></div>
-          <div id="weekCondition">
-            <a data-value="1">星期一</a>
-            <a data-value="2">星期二</a>
-          </div>
-        </body></html>
-      ''';
-      final options = ClassroomParser.parseInquiryOptionsHtml(html);
-      expect(options.buildings, ['十教', '十一教']);
-      expect(options.sections, ['01-02', '03-04']);
-      expect(options.weeks, ['1', '2']);
-      expect(options.days, [
-        {'label': '星期一', 'value': '1'},
-        {'label': '星期二', 'value': '2'},
-      ]);
+      final dateRange = ClassroomParser.parseDateRange({
+        'code': '1',
+        'Msg': 'success',
+        'data': [
+          {'startDate': '2026,09,01', 'endDate': '2027,01,15'},
+        ],
+      });
+      expect(dateRange?.startDate, DateTime(2026, 9, 1));
+      expect(dateRange?.endDate, DateTime(2027, 1, 15));
+
+      final buildings = ClassroomParser.parseBuildings({
+        'code': '1',
+        'Msg': 'success',
+        'data': [
+          {'buildingName': '十教', 'buildingId': '10'},
+          {'buildingName': '十一教', 'buildingId': '01'},
+        ],
+      });
+      expect(buildings.map((b) => b.buildingName), ['十教', '十一教']);
+      expect(buildings.first.buildingId, '10');
 
       final rooms = ClassroomParser.parseClassroomsJson({
+        'code': '1',
+        'Msg': 'success',
         'data': [
-          {'JSMC': '十教N201', 'ZWS': '120'},
-          {'JSMC': '十教N202', 'ZWS': '80'},
+          {
+            'teachingBuildingName': '主校区-十教',
+            'classroomList': [
+              {'classroomname': '十教N201', 'seatnumber': '120'},
+              {'classroomname': '十教N202', 'seatnumber': '80'},
+            ],
+          },
         ],
       });
       expect(rooms, hasLength(2));
       expect(rooms[0].jsmc, '十教N201');
       expect(rooms[0].zws, '120');
+      expect(rooms[0].buildingName, '主校区-十教');
     });
   });
 

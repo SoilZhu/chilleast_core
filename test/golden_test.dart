@@ -238,16 +238,28 @@ void main() {
   // 空教室
   // ------------------------------------------------------------------
   group('classrooms', () {
-    test('parseInquiryOptionsHtml reads all four filter groups', () {
-      final options = ClassroomParser.parseInquiryOptionsHtml(
-        _readText('classrooms', 'inquiry-options.html'),
-      );
-      expect(options.buildings, hasLength(4));
-      expect(options.buildings.first, '第一教学楼');
-      expect(options.sections, hasLength(4));
-      expect(options.weeks, ['第12周', '第13周']);
-      expect(options.days, hasLength(5));
-      expect(options.days.first['value'], '1');
+    test('parseBuildings and parseNodes parse YDJWXT filter payloads', () {
+      final buildings = ClassroomParser.parseBuildings({
+        'code': '1',
+        'Msg': 'success',
+        'data': [
+          {'buildingName': '第一教学楼', 'buildingId': '06'},
+          {'buildingName': '第十教学楼', 'buildingId': '10'},
+        ],
+      });
+      expect(buildings, hasLength(2));
+      expect(buildings.first.buildingName, '第一教学楼');
+      expect(buildings.first.buildingId, '06');
+
+      final nodes = ClassroomParser.parseNodes({
+        'code': '1',
+        'Msg': 'success',
+        'data': [
+          {'nodeName': '01', 'nodeId': '01'},
+          {'nodeName': '02', 'nodeId': '02'},
+        ],
+      });
+      expect(nodes.map((n) => n.nodeId), ['01', '02']);
     });
 
     test('parseClassroomsJson tolerates numeric and empty ZWS', () {

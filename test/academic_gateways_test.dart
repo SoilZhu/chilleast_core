@@ -187,32 +187,107 @@ void main() {
   });
 
   group('ClassroomGatewayImpl & HomeworkGatewayImpl & NoticeGatewayImpl', () {
-    test('ClassroomGatewayImpl fetches options and queries rooms', () async {
+    test('ClassroomGatewayImpl fetches options, buildings, and queries rooms', () async {
+      final tokenDelegate = _FakeYdjwxtTokenDelegate()..token = 'mock-token';
       final dio = Dio()
         ..httpClientAdapter = _MockAdapter((options) async {
-          if (options.path.contains('kxClassRoomIndex')) {
-            return _htmlBody('<div id="jxlCondition"><a>十教</a></div>');
+          expect(options.headers['token'], 'mock-token');
+          if (options.path.endsWith('/getGgjxzlDate')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'startDate': '2026,09,01', 'endDate': '2027,01,15'},
+              ],
+            });
           }
-          expect(options.queryParameters['jxl'], '十教');
-          expect(options.queryParameters['week'], '1');
-          expect(options.queryParameters['zc'], '5');
+          if (options.path.endsWith('/nodeLIst')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'nodeName': '01', 'nodeId': '01'},
+                {'nodeName': '02', 'nodeId': '02'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/campusList')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'campusName': '主校区', 'campusId': '1'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/tchBuildingList')) {
+            return _jsonBody({
+              'code': '1',
+              'Msg': 'success',
+              'data': [
+                {'buildingName': '测试教学楼', 'buildingId': '01'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/getzzdzdb')) {
+            return _jsonBody({
+              'code': 1,
+              'msg': 'success',
+              'data': [
+                {'dmmc': '一般教室', 'dm': '01'},
+              ],
+            });
+          }
+          expect(options.path.endsWith('/student/getIdleClassroom'), isTrue);
+          expect(options.queryParameters['date'], '2026-09-07');
+          expect(options.queryParameters['nodeId'], '0102');
+          expect(options.queryParameters['buildingId'], '01');
+          expect(options.queryParameters['fjxsjdm'], '');
           return _jsonBody({
+            'code': '1',
+            'Msg': 'success',
             'data': [
-              {'JSMC': '十教S301', 'ZWS': '60'},
+              {
+                'teachingBuildingName': '主校区-测试教学楼',
+                'classroomList': [
+                  {
+                    'classroomId': '1001',
+                    'classroomnumber': '1001',
+                    'classroomname': '测试教学楼101',
+                    'seatnumber': '60',
+                    'xqmc': '主校区',
+                    'idletime': '0102小节',
+                    'time': '2026-09-07',
+                    'sfzy': '',
+                  },
+                ],
+              },
             ],
           });
         });
 
-      final gateway = ClassroomGatewayImpl(dio: dio);
-      final options = await gateway.fetchOptions();
-      expect(options.buildings, ['十教']);
-      final rooms = await gateway.queryClassrooms(
-        building: '十教',
-        week: '5',
-        jc: '01-02',
-        day: '1',
+      final gateway = ClassroomGatewayImpl(
+        dio: dio,
+        tokenDelegate: tokenDelegate,
       );
-      expect(rooms.single.jsmc, '十教S301');
+      final options = await gateway.fetchOptions();
+      expect(options.campuses.single.campusName, '主校区');
+      expect(options.buildings.single.buildingId, '01');
+      expect(options.nodes.length, 2);
+      expect(options.roomTypes.single.code, '01');
+      expect(options.dateRange?.startDate, DateTime(2026, 9, 1));
+
+      final buildings = await gateway.fetchBuildings(campusId: '1');
+      expect(buildings.single.buildingName, '测试教学楼');
+
+      final rooms = await gateway.queryClassrooms(
+        date: '2026-09-07',
+        nodeId: '0102',
+        buildingId: '01',
+      );
+      expect(rooms.single.jsmc, '测试教学楼101');
+      expect(rooms.single.zws, '60');
+      expect(rooms.single.buildingName, '主校区-测试教学楼');
     });
 
     test('HomeworkGatewayImpl fetches and parses HTML', () async {

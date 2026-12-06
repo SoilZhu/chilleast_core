@@ -147,6 +147,7 @@ class CampusApi {
 
   late final ClassroomGateway classrooms = ClassroomGatewayImpl(
     dio: sessionDio.dio,
+    tokenDelegate: ydjwxtTokenDelegate,
     logger: _logger,
   );
 

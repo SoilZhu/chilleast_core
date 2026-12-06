@@ -42,17 +42,20 @@ abstract interface class ExamGateway {
   Future<List<ExamScheduleModel>> fetchExams({DateTime? now});
 }
 
-/// Pure-Dart gateway interface for HUNAU portal empty classroom queries.
+/// Pure-Dart gateway interface for YDJWXT empty classroom queries.
 abstract interface class ClassroomGateway {
-  /// Fetches available buildings, sections, weeks, and days.
-  Future<ClassroomInquiryOptions> fetchOptions();
+  /// Fetches available campuses, buildings, nodes, room types, and date range.
+  Future<ClassroomInquiryOptions> fetchOptions({String campusId = ''});
 
-  /// Queries empty classrooms matching the given filter criteria.
+  /// Fetches teaching buildings filtered by optional [campusId].
+  Future<List<ClassroomBuilding>> fetchBuildings({String campusId = ''});
+
+  /// Queries empty classrooms matching the given filter criteria on YDJWXT.
   Future<List<ClassroomModel>> queryClassrooms({
-    required String building,
-    required String week,
-    required String jc,
-    required String day,
+    required String date,
+    required String nodeId,
+    String buildingId = '',
+    String roomTypeCode = '',
   });
 }
 

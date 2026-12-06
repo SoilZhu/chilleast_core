@@ -379,7 +379,7 @@ class CampusCardGatewayImpl
             _cachedPaymentCode = null;
             _paymentCodeFetchedAt = null;
             await _clearCookiesSafe();
-            return _fetchPaymentCodeInternal(
+            return await _fetchPaymentCodeInternal(
                 isRetry: true, forceRefresh: forceRefresh);
           }
           if (isResourceLimited || landedOnErrorPage) {
@@ -399,7 +399,7 @@ class CampusCardGatewayImpl
             _openid = null;
             _cachedPaymentCode = null;
             _paymentCodeFetchedAt = null;
-            return _fetchPaymentCodeInternal(
+            return await _fetchPaymentCodeInternal(
                 isRetry: true, forceRefresh: forceRefresh);
           }
           throw const UpstreamChangedException('解析付款码页面失败');
@@ -517,7 +517,7 @@ class CampusCardGatewayImpl
           if (!isRetry) {
             _openid = null;
             await _clearCookiesSafe();
-            return _fetchRechargeInfoInternal(
+            return await _fetchRechargeInfoInternal(
                 isRetry: true, forceRefresh: forceRefresh);
           }
           throw const SessionExpiredException('校园卡会话已过期');
@@ -559,7 +559,7 @@ class CampusCardGatewayImpl
         if (_cachedInfo == null) {
           if (!isRetry) {
             _openid = null;
-            return _fetchRechargeInfoInternal(
+            return await _fetchRechargeInfoInternal(
                 isRetry: true, forceRefresh: forceRefresh);
           }
           throw const UpstreamChangedException('无法获取卡片信息');

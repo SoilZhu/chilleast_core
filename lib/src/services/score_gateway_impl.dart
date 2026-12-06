@@ -78,7 +78,7 @@ class ScoreGatewayImpl implements ScoreGateway {
               CampusLogLevel.warning,
               'Token expired in semesterList, retrying with fresh token...',
             );
-            return _fetchSemesterListInternal(isRetry: true);
+            return await _fetchSemesterListInternal(isRetry: true);
           } else {
             throw CampusException(msg ?? '获取学期列表失败', code: code);
           }
@@ -136,7 +136,7 @@ class ScoreGatewayImpl implements ScoreGateway {
               CampusLogLevel.warning,
               'Token expired in fetchScores, retrying with fresh token...',
             );
-            return _fetchScoresInternal(semester: semester, isRetry: true);
+            return await _fetchScoresInternal(semester: semester, isRetry: true);
           } else {
             throw CampusException(msg ?? '获取成绩失败', code: code);
           }

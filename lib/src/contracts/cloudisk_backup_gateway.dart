@@ -10,14 +10,12 @@ class CloudiskBackupNotFoundException extends CampusException {
   CloudiskBackupNotFoundException(
     List<String> listedNames, {
     String? code,
-    Object? cause,
-    StackTrace? stackTrace,
+    super.cause,
+    super.stackTrace,
   })  : listedNames = List<String>.unmodifiable(listedNames),
         super(
           _buildMessage(listedNames),
           code: code ?? 'backup_not_found',
-          cause: cause,
-          stackTrace: stackTrace,
         );
 
   static String _buildMessage(List<String> listedNames) {

@@ -1,0 +1,21 @@
+{
+  "code": "1",
+  "Msg": "成功",
+  "data": [
+    {
+      "semesterId": "2026-2027-1",
+      "semesterName": "2026-2027-1",
+      "isdqxq": "1"
+    },
+    {
+      "semesterId": "2025-2026-2",
+      "semesterName": "2025-2026-2",
+      "isdqxq": "0"
+    },
+    {
+      "semesterId": "2025-2026-1",
+      "semesterName": "2025-2026-1",
+      "isdqxq": "0"
+    }
+  ]
+}

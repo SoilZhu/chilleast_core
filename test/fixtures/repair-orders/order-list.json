@@ -1,0 +1,107 @@
+{
+  "id": "1",
+  "jsonrpc": "2.0",
+  "result": {
+    "data": [
+      {
+        "service_catalog": {
+          "name_path": "业务系统故障",
+          "id": "ffa62964-9539-11ec-a409-0f7763ad71f7",
+          "type": "b7d419b7-a043-4a27-add4-f3fd4e413306",
+          "display_name": "业务系统故障"
+        },
+        "classify": {
+          "lookup_id": "ff992933-ea60-497e-bbb1-19c5cbbade5d",
+          "name": "1",
+          "id": "1",
+          "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+          "display_name": "故障"
+        },
+        "process": {
+          "id": "f83a50f6-95f9-41d9-bf27-851f340035a4",
+          "type": "5be7a27c-0a85-402e-b54f-3efc5ed4623d",
+          "display_name": "信息系统报修"
+        },
+        "code": "IN260908000041",
+        "create_time": 1788839297264,
+        "spend_time": 3,
+        "node_name": "结束",
+        "close_time": 1789103280585,
+        "type": {
+          "name_path": "基础类.CI实例.服务单.故障服务单.IT报修.信息系统报修",
+          "name": "",
+          "id": "ce75fee6-952f-11ec-a62b-c71d06e6a54f",
+          "type": "508697c5-1442-4a77-a542-8cad0803d961",
+          "display_name": "信息系统报修"
+        },
+        "dynamic_title": "测试学生的其它的业务系统故障-时间:2026-09-08 11:48",
+        "start_time": 1788839297354,
+        "sla_total_len": 54884502,
+        "flow_status": {
+          "lookup_id": "573f1d29-ea04-4cfb-ac4a-e8e754c3cb4e",
+          "name": "CLOSED",
+          "id": "CLOSED",
+          "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+          "display_name": "已完成"
+        },
+        "icon_color": "#FF3D00",
+        "process_instance_id": "35725605",
+        "iconattachment": "fa fa-internet-explorer",
+        "id": "f7ee01b0-ab37-11f1-a81b-87287c104323",
+        "node_id": "EndEvent"
+      },
+      {
+        "service_catalog": {
+          "name_path": "校园网络故障报修",
+          "id": "b4435ca0-99f6-11ec-bf7a-177427586306",
+          "type": "b7d419b7-a043-4a27-add4-f3fd4e413306",
+          "display_name": "校园网络故障报修"
+        },
+        "classify": {
+          "lookup_id": "ff992933-ea60-497e-bbb1-19c5cbbade5d",
+          "name": "1",
+          "id": "1",
+          "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+          "display_name": "故障"
+        },
+        "process": {
+          "id": "d86a31ef-6e54-4da5-8c8f-a881986ec422",
+          "type": "5be7a27c-0a85-402e-b54f-3efc5ed4623d",
+          "display_name": "网络报修"
+        },
+        "code": "IN250903000124",
+        "create_time": 1756890424821,
+        "apply_description": "1.外校朋友来农大，用他自己学校的eduroam账号连接我校的eduroam，发现无法连接（确认账号密码正确，各项设置正确，九教八教都不行，在长沙其他学校可以正常连接）\n2.本校学生如果希望能去外校时能使用对方学校的eduroam，账号和密码是什么？信息中心的官网上的文章已经过时了",
+        "spend_time": 6,
+        "node_name": "结束",
+        "close_time": 1757382660827,
+        "type": {
+          "name_path": "基础类.CI实例.服务单.故障服务单.IT报修.校园网络报修",
+          "name": "",
+          "id": "d44dc4a8-9907-11ec-a784-5b9aebf612e9",
+          "type": "508697c5-1442-4a77-a542-8cad0803d961",
+          "display_name": "校园网络报修"
+        },
+        "dynamic_title": "测试学生的第八教学楼的校园网络故障报修-日期：2025-09-03 17:07",
+        "start_time": 1756890424940,
+        "sla_total_len": 254175,
+        "flow_status": {
+          "lookup_id": "573f1d29-ea04-4cfb-ac4a-e8e754c3cb4e",
+          "name": "CLOSED",
+          "id": "CLOSED",
+          "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+          "display_name": "已完成"
+        },
+        "icon_color": "#FF3D00",
+        "process_instance_id": "24188313",
+        "iconattachment": "iconfont icon-access-point-network",
+        "id": "57b71386-88a5-11f0-a09a-5703a606ef13",
+        "node_id": "EndEvent"
+      }
+    ],
+    "pageIndex": 1,
+    "pageSize": 10,
+    "totalPage": 1,
+    "totalRecord": 2
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "id": "L202611280001",
+  "title": "图书馆三楼空调无法制冷",
+  "submitter": "欧阳",
+  "rawSubmitter": "欧阳修",
+  "expectedDepartment": "后勤保障处",
+  "handlingDepartment": "后勤保障处",
+  "finishTime": "2026-11-30 15:20:00",
+  "jieTime": "2026-11-28 11:00:00",
+  "wanTime": "2026-11-30 15:20:00",
+  "status": "2",
+  "content": "三楼自习区空调出风但不制冷，已持续三天。",
+  "remark": "已完成检修，更换压缩机。",
+  "type": "建议",
+  "sex": "1"
+}

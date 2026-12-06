@@ -1,0 +1,94 @@
+{
+  "title": "东方红-18型背负式机动弥雾喷粉机的使用和修理",
+  "author": "青克金编著",
+  "callNumber": "65.574/2",
+  "subject": "",
+  "isbn": "",
+  "price": "1.55元",
+  "publishInfo": "北京 农业出版社 1984.7",
+  "physicalDesc": "304页",
+  "series": "",
+  "summary": "",
+  "additionalInfo": [],
+  "catalogItems": [
+    {
+      "key": "题名/责任者",
+      "value": "东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著"
+    },
+    {
+      "key": "ISBN号/定价",
+      "value": "7- / 1.55元"
+    },
+    {
+      "key": "出版项",
+      "value": "北京 农业出版社 1984.7"
+    },
+    {
+      "key": "主题词/索书号",
+      "value": "/ 65.574/2"
+    },
+    {
+      "key": "载体形态",
+      "value": "304页"
+    }
+  ],
+  "holdings": [
+    {
+      "barcode": "00092928",
+      "volume": "",
+      "accessionNo": "323640S",
+      "copyType": "样本书",
+      "status": "在库",
+      "price": "1.55",
+      "holdingUnit": "湖南农业大学文渊馆",
+      "location": "科图法样本图书、工具书阅览室",
+      "notes": ""
+    },
+    {
+      "barcode": "00173443",
+      "volume": "",
+      "accessionNo": "323640S",
+      "copyType": "农业生物",
+      "status": "在库",
+      "price": "155",
+      "holdingUnit": "湖南农业大学文渊馆",
+      "location": "科图法图书书库",
+      "notes": ""
+    },
+    {
+      "barcode": "00173448",
+      "volume": "",
+      "accessionNo": "323640S",
+      "copyType": "农业生物",
+      "status": "在库",
+      "price": "155",
+      "holdingUnit": "湖南农业大学文渊馆",
+      "location": "科图法图书书库",
+      "notes": ""
+    },
+    {
+      "barcode": "00173453",
+      "volume": "",
+      "accessionNo": "323640S",
+      "copyType": "农业生物",
+      "status": "在库",
+      "price": "155",
+      "holdingUnit": "湖南农业大学文渊馆",
+      "location": "科图法图书书库",
+      "notes": ""
+    },
+    {
+      "barcode": "00173479",
+      "volume": "",
+      "accessionNo": "323640S",
+      "copyType": "农业生物",
+      "status": "在库",
+      "price": "155",
+      "holdingUnit": "湖南农业大学文渊馆",
+      "location": "科图法图书书库",
+      "notes": ""
+    }
+  ],
+  "availableCount": 5,
+  "totalCount": 5
+}

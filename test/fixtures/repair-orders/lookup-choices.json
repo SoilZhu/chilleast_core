@@ -1,0 +1,107 @@
+[
+  {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "is_active": true,
+      "create_time": 1620725227656,
+      "application": "286c3fc2-cc94-11e8-855f-9f8f4ea61902",
+      "modify_time": 1620725227656,
+      "name": "2",
+      "index": 2,
+      "lookup_type": "51ba96d7-9f0c-4077-ac91-921e30fcde3c",
+      "id": "408b9e7a-b761-40d1-9d19-7ab29dbba822",
+      "type": {
+        "name_path": "基础类.CI元数据.字典",
+        "name": "Lookup",
+        "id": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "type": "508697c5-1442-4a77-a542-8cad0803d961",
+        "display_name": "字典"
+      },
+      "display_name": "中",
+      "is_default": false,
+      "status": "A"
+    }
+  },
+  {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "xy": "77983d72-c2ae-11eb-9f14-bf28e14ac413",
+      "callcenterstate": {
+        "lookup_id": "2b22d1a4-6c46-11e7-86ef-4fc209e40623",
+        "name": "close",
+        "id": "close",
+        "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "display_name": "未开启"
+      },
+      "code": "202400000001",
+      "create_time": 1723499068559,
+      "level": {
+        "lookup_id": "73821bf9-269b-4fe9-a105-d8866be01d88",
+        "name": "normal",
+        "id": "normal",
+        "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "display_name": "普通"
+      },
+      "modify_time": 1723499068629,
+      "sex": {
+        "lookup_id": "5cb6b146-0c72-4083-9a0c-f93ae0750c2f",
+        "name": "male",
+        "id": "male",
+        "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "display_name": "男"
+      },
+      "account_status": {
+        "lookup_id": "9a7da68a-41dd-45ea-8900-d69b8bf98cda",
+        "name": "1",
+        "id": "1",
+        "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "display_name": "启用"
+      },
+      "type": {
+        "name_path": "基础类.CI实例.用户",
+        "name": "User",
+        "id": "fa09796e-762d-4240-be51-a7e1ba3d23b7",
+        "type": "508697c5-1442-4a77-a542-8cad0803d961",
+        "display_name": "用户"
+      },
+      "display_name": "测试学生",
+      "expriation": 253385057568000,
+      "password": "",
+      "user_type": {
+        "lookup_id": "bcd0bab4-0aea-459c-a775-d879cc643cb6",
+        "name": "0",
+        "id": "0",
+        "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "display_name": "普通用户"
+      },
+      "domain": {
+        "id": "d0ef761d-1391-4b9c-9b96-a1634deda104"
+      },
+      "is_custom": {
+        "lookup_id": "00af73ec-4b3f-4711-98a1-ddf73759c942",
+        "name": "true",
+        "id": "true",
+        "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+        "display_name": "是"
+      },
+      "create_user": {
+        "name": "admin",
+        "id": "f300343e-7ea4-4e58-bcb0-0b2c64f18a83",
+        "type": "fa09796e-762d-4240-be51-a7e1ba3d23b7",
+        "display_name": "超级管理员"
+      },
+      "id": "076fa927-5cf8-445b-b14f-1eef6c56429d",
+      "department": {
+        "name_path": "湖南农业大学.教学学院.机电工程学院.机器人工程.机器人24-2",
+        "id": "01f8d6bb-36ef-4d05-83ef-35f07509e409",
+        "type": "a93aae82-a21d-494c-91fe-e7e25de20122",
+        "display_name": "机器人24-2"
+      },
+      "account": "202400000001",
+      "zy": "66ec099a-3833-11ec-a436-b7396f6a1bf9",
+      "status": "A"
+    }
+  }
+]

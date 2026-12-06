@@ -1,0 +1,38 @@
+{
+  "format": "chilleast-modern",
+  "version": 1,
+  "exportedAt": "2026-11-26T21:30:00",
+  "settings": {
+    "languageCode": "zh",
+    "theme": "dark",
+    "appearance": {
+      "homeItems": [
+        "timetable",
+        "scores"
+      ]
+    }
+  },
+  "localData": {
+    "lastTab": "timetable",
+    "courses": [
+      {
+        "id": "c-0001",
+        "name": "编译原理"
+      }
+    ],
+    "timetableRules": [
+      {
+        "id": "rule-1",
+        "type": "reschedule",
+        "description": "第 12 周周三 3-4 节调至周五 5-6 节",
+        "createdAt": "2026-11-28T21:00:00",
+        "enabled": true,
+        "data": {
+          "fromWeek": 12,
+          "fromDay": 3,
+          "toDay": 5
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "format": "chilleast-modern",
+  "version": 1,
+  "exportedAt": "2026-11-26T21:30:00",
+  "settings": {
+    "theme": "light"
+  },
+  "localData": {
+    "lastTab": "timetable",
+    "timetableRules": [
+      {
+        "id": "reschedule-1",
+        "type": "reschedule",
+        "description": "周三 3-4 节 → 周五 5-6 节",
+        "createdAt": "2026-11-20T10:00:00",
+        "enabled": true,
+        "data": {
+          "week": 12,
+          "fromDay": 3,
+          "fromPeriod": 3,
+          "toDay": 5,
+          "toPeriod": 5
+        }
+      },
+      {
+        "id": "suspension-1",
+        "type": "suspension",
+        "description": "校运会停课",
+        "createdAt": "2026-11-02T09:30:00",
+        "enabled": false,
+        "data": {
+          "week": 9,
+          "day": 4
+        }
+      },
+      {
+        "id": "custom-1",
+        "type": "customCourse",
+        "description": "新增《学术写作》",
+        "createdAt": "2026-11-25T16:45:00",
+        "enabled": true,
+        "data": {
+          "name": "学术写作",
+          "teacher": "李老师",
+          "classroom": "十教 305",
+          "dayOfWeek": 2,
+          "startPeriod": 7,
+          "endPeriod": 8,
+          "weeks": "1-16(周)"
+        }
+      }
+    ]
+  }
+}

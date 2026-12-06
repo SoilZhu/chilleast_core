@@ -1,0 +1,750 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+
+
+
+
+<!doctype html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1,maximum-scale=1, user-scalable=no" />
+<meta http-equiv="pragma" content="no-cache"/>
+<meta http-equiv="cache-control" content="no-cache" />
+<meta http-equiv="expires" content="0"/>
+<meta charset="utf-8">
+<title>东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著</title>
+<link type="text/css" rel="stylesheet" href="/res/css/common.css" />
+<script type="text/javascript" src="/res/js/jquery-1.6.4.min.js"></script>
+<style type="text/css">
+.tableCon th{
+	width:80px;
+}
+
+.text_over_hidden{
+	width: 100%;
+	white-space: normal;
+	overflow: auto;
+}
+</style>
+<script>
+$(function(){
+	function init(){
+		// 判断是否需要每条馆藏都显示预约按钮
+		var itemSize = $(".tableLib").length;
+		if(itemSize > 1 && $(".tableLib:eq(0) [name='bookingParam']").val() != $(".tableLib:eq(1) [name='bookingParam']").val()){
+			$(".tableCon table").find("tr:eq(0) td").prepend('<a class="lend fr" onclick="booking(this)" href="javascript:void(0)">预约</a>');
+		}
+		$("body").show();
+	}
+	// 有的较老部署的单位，click函数会在控制台报错而导致馆藏详细信息显示不出来
+	$(".tableLib .titBox").bind('click',function(){
+		$(this).siblings().slideToggle().parent().siblings().find(".tableCon").hide();
+		$(this).toggleClass("biao").parent().siblings().find(".titBox").removeClass("biao");
+	});
+
+
+	init();
+});
+
+/**
+* 提交表单,执行预约
+*/
+ function booking(_this){
+		$(_this).parent().parent().parent().find("input[type='radio']").attr("checked",true);
+		$("form").submit();
+	}
+</script>
+</head>
+<body style="display:none">
+<div class="resoult">
+
+<!--
+  <div class="head clearfix">
+     <header><a href="" class="back fl"><img src="images/back.png" width="10" height="18" /></a><h1><span>检索结果</span></h1></header>
+  </div>
+  <div class="header"></div>
+ -->
+ <form action="/sms/opac/user/beforeBooking" method="get">
+  <input name="xc" value="3" type="hidden"/>
+  <input name="schoolid" value="193" type="hidden"/>
+  <div class="article">
+      <article>
+	      <!-- 图书介绍信息 -->
+	      
+			  
+			  
+		        <header>
+		           <div class="tit text_over_hidden">
+		              <h1>东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著</h1>
+		              
+		           </div>
+		        </header>
+		        <div class="catalog">
+			        
+			        
+					
+					
+					
+					
+					
+					
+					
+					
+
+		           	<!-- 其他自定义信息 -->
+		           	
+						
+							
+							<p>题名/责任者：东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著</p>
+						
+					
+						
+							
+							<p>ISBN号/定价：7- / 1.55元</p>
+						
+					
+						
+							
+							<p>出版项：北京 农业出版社 1984.7</p>
+						
+					
+						
+							
+							<p>主题词/索书号：/ 65.574/2</p>
+						
+					
+						
+							
+							<p>载体形态：304页</p>
+						
+					
+					
+		        </div>
+	        
+		
+
+		<!-- 馆藏信息 -->
+		
+			
+			
+				
+					<div class="tableLib">
+						<div class="titBox clearfix biao">
+							<!-- 点击展示按钮 -->
+							<a href="javascript:void(0);" class="fr"> <span/> </a>
+							<!-- 标题题名 -->
+							
+								
+								
+									<p>
+										  《东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著》
+										 <em>
+											 
+											 	
+											 	
+											 
+										</em>
+									 </p>
+								
+							
+
+						</div>
+						<!-- 其他信息 -->
+						<div class="tableCon" style="display:block;">
+							<table cellpadding="0" cellspacing="0">
+								
+								<tr>
+									<th>条码号</th>
+									<td>00092928</td>
+								</tr>
+								
+								
+								
+								
+								
+								
+								
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								<!-- 其他自定义信息 -->
+					           	
+					           		<tr>
+										<th>卷册号</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>拒借</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>登录号</th>
+										<td>323640S</td>
+									</tr>
+								
+					           		<tr>
+										<th>单册类型</th>
+										<td>样本书</td>
+									</tr>
+								
+					           		<tr>
+										<th>状态</th>
+										<td>在库</td>
+									</tr>
+								
+					           		<tr>
+										<th>单价</th>
+										<td>1.55</td>
+									</tr>
+								
+					           		<tr>
+										<th>馆藏单位</th>
+										<td>湖南农业大学文渊馆</td>
+									</tr>
+								
+					           		<tr>
+										<th>典藏地</th>
+										<td>科图法样本图书、工具书阅览室</td>
+									</tr>
+								
+								<!-- 预约参数 -->
+								
+							</table>
+						</div>
+					</div>
+		    	
+					<div class="tableLib">
+						<div class="titBox clearfix ">
+							<!-- 点击展示按钮 -->
+							<a href="javascript:void(0);" class="fr"> <span/> </a>
+							<!-- 标题题名 -->
+							
+								
+								
+									<p>
+										  《东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著》
+										 <em>
+											 
+											 	
+											 	
+											 
+										</em>
+									 </p>
+								
+							
+
+						</div>
+						<!-- 其他信息 -->
+						<div class="tableCon" style="">
+							<table cellpadding="0" cellspacing="0">
+								
+								<tr>
+									<th>条码号</th>
+									<td>00173443</td>
+								</tr>
+								
+								
+								
+								
+								
+								
+								
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								<!-- 其他自定义信息 -->
+					           	
+					           		<tr>
+										<th>卷册号</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>拒借</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>登录号</th>
+										<td>323640S</td>
+									</tr>
+								
+					           		<tr>
+										<th>单册类型</th>
+										<td>农业生物</td>
+									</tr>
+								
+					           		<tr>
+										<th>状态</th>
+										<td>在库</td>
+									</tr>
+								
+					           		<tr>
+										<th>单价</th>
+										<td>155</td>
+									</tr>
+								
+					           		<tr>
+										<th>馆藏单位</th>
+										<td>湖南农业大学文渊馆</td>
+									</tr>
+								
+					           		<tr>
+										<th>典藏地</th>
+										<td>科图法图书书库</td>
+									</tr>
+								
+								<!-- 预约参数 -->
+								
+							</table>
+						</div>
+					</div>
+		    	
+					<div class="tableLib">
+						<div class="titBox clearfix ">
+							<!-- 点击展示按钮 -->
+							<a href="javascript:void(0);" class="fr"> <span/> </a>
+							<!-- 标题题名 -->
+							
+								
+								
+									<p>
+										  《东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著》
+										 <em>
+											 
+											 	
+											 	
+											 
+										</em>
+									 </p>
+								
+							
+
+						</div>
+						<!-- 其他信息 -->
+						<div class="tableCon" style="">
+							<table cellpadding="0" cellspacing="0">
+								
+								<tr>
+									<th>条码号</th>
+									<td>00173448</td>
+								</tr>
+								
+								
+								
+								
+								
+								
+								
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								<!-- 其他自定义信息 -->
+					           	
+					           		<tr>
+										<th>卷册号</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>拒借</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>登录号</th>
+										<td>323640S</td>
+									</tr>
+								
+					           		<tr>
+										<th>单册类型</th>
+										<td>农业生物</td>
+									</tr>
+								
+					           		<tr>
+										<th>状态</th>
+										<td>在库</td>
+									</tr>
+								
+					           		<tr>
+										<th>单价</th>
+										<td>155</td>
+									</tr>
+								
+					           		<tr>
+										<th>馆藏单位</th>
+										<td>湖南农业大学文渊馆</td>
+									</tr>
+								
+					           		<tr>
+										<th>典藏地</th>
+										<td>科图法图书书库</td>
+									</tr>
+								
+								<!-- 预约参数 -->
+								
+							</table>
+						</div>
+					</div>
+		    	
+					<div class="tableLib">
+						<div class="titBox clearfix ">
+							<!-- 点击展示按钮 -->
+							<a href="javascript:void(0);" class="fr"> <span/> </a>
+							<!-- 标题题名 -->
+							
+								
+								
+									<p>
+										  《东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著》
+										 <em>
+											 
+											 	
+											 	
+											 
+										</em>
+									 </p>
+								
+							
+
+						</div>
+						<!-- 其他信息 -->
+						<div class="tableCon" style="">
+							<table cellpadding="0" cellspacing="0">
+								
+								<tr>
+									<th>条码号</th>
+									<td>00173453</td>
+								</tr>
+								
+								
+								
+								
+								
+								
+								
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								<!-- 其他自定义信息 -->
+					           	
+					           		<tr>
+										<th>卷册号</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>拒借</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>登录号</th>
+										<td>323640S</td>
+									</tr>
+								
+					           		<tr>
+										<th>单册类型</th>
+										<td>农业生物</td>
+									</tr>
+								
+					           		<tr>
+										<th>状态</th>
+										<td>在库</td>
+									</tr>
+								
+					           		<tr>
+										<th>单价</th>
+										<td>155</td>
+									</tr>
+								
+					           		<tr>
+										<th>馆藏单位</th>
+										<td>湖南农业大学文渊馆</td>
+									</tr>
+								
+					           		<tr>
+										<th>典藏地</th>
+										<td>科图法图书书库</td>
+									</tr>
+								
+								<!-- 预约参数 -->
+								
+							</table>
+						</div>
+					</div>
+		    	
+					<div class="tableLib">
+						<div class="titBox clearfix ">
+							<!-- 点击展示按钮 -->
+							<a href="javascript:void(0);" class="fr"> <span/> </a>
+							<!-- 标题题名 -->
+							
+								
+								
+									<p>
+										  《东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著》
+										 <em>
+											 
+											 	
+											 	
+											 
+										</em>
+									 </p>
+								
+							
+
+						</div>
+						<!-- 其他信息 -->
+						<div class="tableCon" style="">
+							<table cellpadding="0" cellspacing="0">
+								
+								<tr>
+									<th>条码号</th>
+									<td>00173479</td>
+								</tr>
+								
+								
+								
+								
+								
+								
+								
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								<!-- 其他自定义信息 -->
+					           	
+					           		<tr>
+										<th>卷册号</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>拒借</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>登录号</th>
+										<td>323640S</td>
+									</tr>
+								
+					           		<tr>
+										<th>单册类型</th>
+										<td>农业生物</td>
+									</tr>
+								
+					           		<tr>
+										<th>状态</th>
+										<td>在库</td>
+									</tr>
+								
+					           		<tr>
+										<th>单价</th>
+										<td>155</td>
+									</tr>
+								
+					           		<tr>
+										<th>馆藏单位</th>
+										<td>湖南农业大学文渊馆</td>
+									</tr>
+								
+					           		<tr>
+										<th>典藏地</th>
+										<td>科图法图书书库</td>
+									</tr>
+								
+								<!-- 预约参数 -->
+								
+							</table>
+						</div>
+					</div>
+		    	
+					<div class="tableLib">
+						<div class="titBox clearfix ">
+							<!-- 点击展示按钮 -->
+							<a href="javascript:void(0);" class="fr"> <span/> </a>
+							<!-- 标题题名 -->
+							
+								
+								
+									<p>
+										  《东方红-18型背负式机动弥雾喷粉机的使用和修理 / 青克金编著》
+										 <em>
+											 
+											 	
+											 	
+											 
+										</em>
+									 </p>
+								
+							
+
+						</div>
+						<!-- 其他信息 -->
+						<div class="tableCon" style="">
+							<table cellpadding="0" cellspacing="0">
+								
+								<tr>
+									<th>条码号</th>
+									<td>馆藏单位</td>
+								</tr>
+								
+								
+								
+								
+								
+								
+								
+								
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+								<!-- 其他自定义信息 -->
+					           	
+					           		<tr>
+										<th>卷册号</th>
+										<td>单册类型</td>
+									</tr>
+								
+					           		<tr>
+										<th>拒借</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>登录号</th>
+										<td>典藏地</td>
+									</tr>
+								
+					           		<tr>
+										<th>单册类型</th>
+										<td>到书时间</td>
+									</tr>
+								
+					           		<tr>
+										<th>状态</th>
+										<td></td>
+									</tr>
+								
+					           		<tr>
+										<th>单价</th>
+										<td>解约时间</td>
+									</tr>
+								
+					           		<tr>
+										<th>馆藏单位</th>
+										<td>卷册号</td>
+									</tr>
+								
+					           		<tr>
+										<th>典藏地</th>
+										<td>预约时间</td>
+									</tr>
+								
+								<!-- 预约参数 -->
+								
+							</table>
+						</div>
+					</div>
+		    	
+			
+		
+
+     </article>
+  </div>
+  <div class="footer"></div>
+
+  <!-- 是否开启预约 -->
+  
+ </form>
+ <script>
+function wt(){
+	window.location.href='/sms/opac/user/beforewt?bookingParam='+encodeURIComponent('{}');
+}
+
+ function bfbooking(bibId, bibNo, schoolid){
+	let url = "/sms/opac/user/beforeBooking?schoolid="+schoolid+"&bookingParam=";
+	let param = {"bibId":bibId, "bibNo":bibNo};
+	location.href = url + encodeURIComponent(JSON.stringify(param));
+}
+
+</script>
+
+</div>
+</body>
+</html>

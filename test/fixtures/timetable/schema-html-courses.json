@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/timetable.json",
+  "title": "timetable payload",
+  "description": "Derived from test/fixtures/timetable/expected-html-courses.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "classroom": {
+        "type": "string"
+      },
+      "dayOfWeek": {
+        "type": "integer"
+      },
+      "endPeriod": {
+        "type": "integer"
+      },
+      "id": {
+        "type": "string"
+      },
+      "isCustom": {
+        "type": "boolean"
+      },
+      "name": {
+        "type": "string"
+      },
+      "periods": {
+        "type": "string"
+      },
+      "startPeriod": {
+        "type": "integer"
+      },
+      "teacher": {
+        "type": "string"
+      },
+      "weeks": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "classroom",
+      "dayOfWeek",
+      "endPeriod",
+      "id",
+      "isCustom",
+      "name",
+      "periods",
+      "startPeriod",
+      "teacher",
+      "weeks"
+    ],
+    "additionalProperties": false
+  }
+}

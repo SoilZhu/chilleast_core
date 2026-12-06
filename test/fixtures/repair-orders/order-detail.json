@@ -1,0 +1,158 @@
+{
+  "id": "1",
+  "jsonrpc": "2.0",
+  "result": {
+    "chljg": "已处理",
+    "scwttp": "1",
+    "concerned": false,
+    "source": {
+      "lookup_id": "119baf67-9872-4689-8098-351673a59a00",
+      "name": "mobile",
+      "id": "mobile",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "移动端"
+    },
+    "type": {
+      "name_path": "基础类.CI实例.服务单.故障服务单.IT报修.信息系统报修",
+      "name": "",
+      "id": "ce75fee6-952f-11ec-a62b-c71d06e6a54f",
+      "type": "508697c5-1442-4a77-a542-8cad0803d961",
+      "display_name": "信息系统报修"
+    },
+    "ywxtmc": {
+      "lookup_id": "abbfaabe-952f-11ec-b22b-6b0d02c552ae",
+      "name": "others",
+      "id": "others",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "其它"
+    },
+    "user_response": "速度👍🏻",
+    "sla_total_len": 54884502,
+    "score": 5.0,
+    "flow_status": {
+      "lookup_id": "573f1d29-ea04-4cfb-ac4a-e8e754c3cb4e",
+      "name": "CLOSED",
+      "id": "CLOSED",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "已完成"
+    },
+    "complete_time": 1789091192910,
+    "id": "f7ee01b0-ab37-11f1-a81b-87287c104323",
+    "service_catalog": {
+      "name_path": "业务系统故障",
+      "id": "ffa62964-9539-11ec-a409-0f7763ad71f7",
+      "type": "b7d419b7-a043-4a27-add4-f3fd4e413306",
+      "display_name": "业务系统故障"
+    },
+    "priority_group": {
+      "lookup_id": "408b9e7a-b761-40d1-9d19-7ab29dbba822",
+      "name": "2",
+      "id": "2",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "中"
+    },
+    "F202202241327280658": "如需重置登录密码，请提供需要重置密码的学号或工号，请在下方上传如下证件扫描件：\n1.身份证;    \n2.教工卡（教职工）或学生证（在校学生）",
+    "create_time": 1788839297264,
+    "service_level": {
+      "id": "47c0f4b2-e893-4ad7-94c6-cec356c44a77",
+      "type": "cc4d28c2-5fc5-488b-91c9-de2a364ae31d",
+      "display_name": "业务系统故障报修"
+    },
+    "apply_user": {
+      "id": "076fa927-5cf8-445b-b14f-1eef6c56429d",
+      "type": "fa09796e-762d-4240-be51-a7e1ba3d23b7",
+      "display_name": "测试学生"
+    },
+    "close_time": 1789103280585,
+    "apply_user_level_id": {
+      "lookup_id": "73821bf9-269b-4fe9-a105-d8866be01d88",
+      "name": "normal",
+      "id": "normal",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "普通"
+    },
+    "dynamic_title": "测试学生的其它的业务系统故障-时间:2026-09-08 11:48",
+    "sfxgmm": {
+      "lookup_id": "20baa412-b165-47fe-867a-2e999ad5bdcb",
+      "name": "false",
+      "id": "false",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "否"
+    },
+    "node": "173cb930-4162-4068-a5a0-4a1b53edd85c",
+    "start_time": 1788839297354,
+    "apply_department": {
+      "name_path": "湖南农业大学.教学学院.机电工程学院.机器人工程.机器人24-2",
+      "id": "01f8d6bb-36ef-4d05-83ef-35f07509e409",
+      "type": "a93aae82-a21d-494c-91fe-e7e25de20122",
+      "display_name": "机器人24-2"
+    },
+    "slshj": 1788921348127,
+    "create_user": {
+      "id": "076fa927-5cf8-445b-b14f-1eef6c56429d",
+      "type": "fa09796e-762d-4240-be51-a7e1ba3d23b7",
+      "display_name": "测试学生"
+    },
+    "workingtime": {
+      "id": "12b6721b-1584-4175-be13-e59cd26d57a0",
+      "type": "a595419c-e9e1-11e7-8e32-af5c9f025396",
+      "display_name": "服务级别自定义(业务系统故障报修)"
+    },
+    "status": "A",
+    "relation_flag": {
+      "lookup_id": "0f822daa-4fbf-4045-96de-75485d5ca587",
+      "name": "0",
+      "id": "0",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "未关联"
+    },
+    "classify": {
+      "lookup_id": "ff992933-ea60-497e-bbb1-19c5cbbade5d",
+      "name": "1",
+      "id": "1",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "故障"
+    },
+    "code": "IN260908000041",
+    "wtmsh": "阳光平台 sun.hunau.edu.cn 无法提交咨询意见建议",
+    "modify_time": 1789103280637,
+    "title_rule": "{创建人}的{业务系统名称}的{服务事项}-时间:{创建时间}",
+    "zjsmj": "0",
+    "holiday": {
+      "id": "dd408474-a5d7-11ec-9ea9-9f42c2c60778",
+      "type": "a595419c-e9e1-11e7-8e32-af5c9f025396"
+    },
+    "bchshm": "阳光平台",
+    "attr_title_rule": "{create_user}的{ywxtmc}的{service_catalog}-时间:{create_time}",
+    "xgh": "202400000001",
+    "actual_handler": {
+      "id": "27d5852e-bf34-11eb-a9be-2f6bea9a648f",
+      "type": "fa09796e-762d-4240-be51-a7e1ba3d23b7",
+      "display_name": "付阿妮"
+    },
+    "process": {
+      "id": "f83a50f6-95f9-41d9-bf27-851f340035a4",
+      "type": "5be7a27c-0a85-402e-b54f-3efc5ed4623d",
+      "display_name": "信息系统报修"
+    },
+    "sfzdpj": {
+      "lookup_id": "20baa412-b165-47fe-867a-2e999ad5bdcb",
+      "name": "false",
+      "id": "false",
+      "type": "f11fc95e-9d37-4034-88d6-6751b2fdc344",
+      "display_name": "否"
+    },
+    "node_name": "结束",
+    "lxfs": "13800000000",
+    "workorder_type": "ce75fee6-952f-11ec-a62b-c71d06e6a54f",
+    "xm": "测试学生",
+    "process_instance_id": "35725605",
+    "actual_handler_department": {
+      "name_path": "湖南农业大学.直属单位.信息与网络中心(信息化工作办公室)",
+      "id": "779b9daa-c2ae-11eb-88a0-ab9087bf18c9",
+      "type": "a93aae82-a21d-494c-91fe-e7e25de20122",
+      "display_name": "信息与网络中心(信息化工作办公室)"
+    },
+    "node_id": "EndEvent"
+  }
+}

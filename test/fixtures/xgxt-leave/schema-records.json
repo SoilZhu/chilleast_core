@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/xgxt-leave.json",
+  "title": "xgxt-leave payload",
+  "description": "Derived from test/fixtures/xgxt-leave/expected-records.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "auditResultName": {
+        "type": "string"
+      },
+      "auditStatus": {
+        "type": "string"
+      },
+      "auditStatusName": {
+        "type": "string"
+      },
+      "canDelete": {
+        "type": "boolean"
+      },
+      "days": {
+        "type": "integer"
+      },
+      "endTime": {
+        "type": "string"
+      },
+      "hasFile": {
+        "type": "boolean"
+      },
+      "hours": {
+        "type": "integer"
+      },
+      "id": {
+        "type": "string"
+      },
+      "reason": {
+        "type": "string"
+      },
+      "startTime": {
+        "type": "string"
+      },
+      "statusLabel": {
+        "type": "string"
+      },
+      "typeName": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "auditResultName",
+      "auditStatus",
+      "auditStatusName",
+      "canDelete",
+      "days",
+      "endTime",
+      "hasFile",
+      "hours",
+      "id",
+      "reason",
+      "startTime",
+      "statusLabel",
+      "typeName"
+    ],
+    "additionalProperties": false
+  }
+}

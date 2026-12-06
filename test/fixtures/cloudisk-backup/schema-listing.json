@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/cloudisk-backup.json",
+  "title": "cloudisk-backup payload",
+  "description": "Derived from test/fixtures/cloudisk-backup/expected-listing.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "arbitration": {
+      "type": "object",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "legacy": {
+          "type": "string"
+        },
+        "legacyStamp": {
+          "type": "string"
+        },
+        "modern": {
+          "type": "string"
+        },
+        "modernStamp": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch",
+        "legacy",
+        "legacyStamp",
+        "modern",
+        "modernStamp"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "legacy": {
+          "type": "integer"
+        },
+        "modern": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "legacy",
+        "modern"
+      ],
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "crc": {
+            "type": "string"
+          },
+          "creator": {
+            "type": "integer"
+          },
+          "disableOpt": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "integer"
+          },
+          "encryptedId": {
+            "type": "string"
+          },
+          "extinfo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "filepath": {
+            "type": "string"
+          },
+          "filesize": {
+            "type": "integer"
+          },
+          "filetype": {
+            "type": "string"
+          },
+          "folderPreview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "foldersrc": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "isImg": {
+            "type": "boolean"
+          },
+          "isOffice": {
+            "type": "boolean"
+          },
+          "isfile": {
+            "type": "boolean"
+          },
+          "isshare": {
+            "type": "boolean"
+          },
+          "istome": {
+            "type": "boolean"
+          },
+          "modifyDate": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "objectId": {
+            "type": "string"
+          },
+          "preview": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "puid": {
+            "type": "integer"
+          },
+          "resTypeValue": {
+            "type": "integer"
+          },
+          "shareid": {
+            "type": "integer"
+          },
+          "sort": {
+            "type": "integer"
+          },
+          "suffix": {
+            "type": "string"
+          },
+          "thumbnail": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "topsort": {
+            "type": "integer"
+          },
+          "type": {
+            "type": "integer"
+          },
+          "uploadDate": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "crc",
+          "creator",
+          "disableOpt",
+          "duration",
+          "encryptedId",
+          "extinfo",
+          "filepath",
+          "filesize",
+          "filetype",
+          "folderPreview",
+          "foldersrc",
+          "id",
+          "isImg",
+          "isOffice",
+          "isfile",
+          "isshare",
+          "istome",
+          "modifyDate",
+          "name",
+          "objectId",
+          "preview",
+          "puid",
+          "resTypeValue",
+          "shareid",
+          "sort",
+          "suffix",
+          "thumbnail",
+          "topsort",
+          "type",
+          "uploadDate"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "arbitration",
+    "counts",
+    "entries"
+  ],
+  "additionalProperties": false
+}

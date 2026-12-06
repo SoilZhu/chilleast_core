@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/repair-orders.json",
+  "title": "repair-orders payload",
+  "description": "Derived from test/fixtures/repair-orders/expected-order-list.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "applicant": {
+            "type": "string"
+          },
+          "applicantDepartment": {
+            "type": "string"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "catalogId": {
+            "type": "string"
+          },
+          "closedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "code": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "currentNode": {
+            "type": "string"
+          },
+          "department": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "handleResult": {
+            "type": "string"
+          },
+          "handler": {
+            "type": "string"
+          },
+          "handlerDepartment": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "string"
+          },
+          "score": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "statusId": {
+            "type": "string"
+          },
+          "supplement": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "userResponse": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicant",
+          "applicantDepartment",
+          "catalog",
+          "catalogId",
+          "closedAt",
+          "code",
+          "createdAt",
+          "currentNode",
+          "department",
+          "description",
+          "handleResult",
+          "handler",
+          "handlerDepartment",
+          "id",
+          "phone",
+          "priority",
+          "score",
+          "status",
+          "statusId",
+          "supplement",
+          "title",
+          "userResponse"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "orders"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="renderer" content="webkit">
+<meta name="force-rendering" content="webkit"> 
+<meta http-equiv="X-UA-Compatible" content="IE=edge,Chrome=1">
+<!-- <sitemesh:write property="title" /> -->
+<!-- Tell the browser to be responsive to screen width -->
+<meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
+<title>我的床位</title>
+<base href="https://gy.hunau.edu.cn/">
+<link rel="shortcut icon" href="ext/favicon.ico">
+
+<link href="content/css/beforeBootstrap.css" rel="stylesheet" type="text/css" />
+<link rel="stylesheet" type="text/css" href="pkg/content/view/decorator/decorator_main.jsp_aio.css" />
+<link rel="stylesheet" type="text/css" href="pkg/content/view/decorator/decorator_main.jsp_aio_2.css" />
+
+<link href="wap/js/jquery-weui/lib/weui.min.css" rel="stylesheet" type="text/css" />
+<link href="wap/js/jquery-weui/css/jquery-weui.min.css" rel="stylesheet" type="text/css" />
+<link href="content/js/jquery/plugins/viewer/viewer.css" rel="stylesheet" type="text/css" />
+<link href="wap/css/min/sofree-wap.min.css?v=202308251802" rel="stylesheet" type="text/css" />
+<link href="content/css/AdminJSL.css" rel="stylesheet" type="text/css" />
+
+<link href="wap/css/private.css" rel="stylesheet" type="text/css" />
+<link href="ext/main.css" rel="stylesheet" type="text/css" />
+
+<!--
+        <script src="content/frame/plugins/html5ie8/html5shiv.min.js"></script>
+        <script src="content/frame/plugins/html5ie8/respond.min.js"></script>
+-->
+<!-- <script src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
+    <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script> -->
+
+<script src="wap/js/min/sofree-jquery.min.js?v=202202222225" type="text/javascript"></script>
+<script src="wap/js/min/sofree-wap.min.js?v=20241224" type="text/javascript"></script>
+    
+<meta charset="UTF-8">
+
+<script type="text/javascript">
+$(function(){
+    SFSchCalendar.curXn = "2026";
+    SFSchCalendar.curXq = "1";
+    SFSchCalendar.curXqMc = "秋季学期";
+    if($.fn.select2){
+        $.fn.select2.defaults.set("language", "zh-CN");
+        $.fn.select2.defaults.set("minimumResultsForSearch", "20");//默认设置为大于20个选项时出现查询框
+    }
+});
+</script>
+</head>
+
+<body>
+    <div class="mui-content wap2">
+        
+	<div id="parent" class="mui-content" >
+	</div>
+
+	
+	<script src="wap/js/sf-wap-view.js" type="text/javascript"></script>
+	<script src="wap/js/sf-wap-list.js" type="text/javascript"></script>
+	<script type="text/javascript">
+		var view = null;
+		var ch="4";
+  		$(function(){
+  			SFMui.init();
+  			view = new SFWapView({
+  				parentId : "parent",
+  				showDetail:true,
+				title:" "
+  				//title:jutil.isEmpty(ch)?"未安排床位":" "
+  			});
+  			loadData();
+  		});
+  		
+  		function loadData(){
+  			// if(jutil.isEmpty(ch)){
+  			// 	// view.createRow("ssl", "宿舍楼", "未安排床位");
+  			// }else{
+  				view.createRow("ssl", "宿舍楼", "金岸1栋");
+  				if(jutil.isNotEmpty("")){
+  				    view.createRow("dy", "单元", "");
+  				}
+                view.createRow("lc", "楼层", "第6层");
+                view.createRow("fj", "宿舍", "629");
+                view.createRow("ch", "床号", "4");
+  			// }
+  			
+  		}
+	</script>
+
+    </div>
+    
+    
+    <script src="content/js/private.js?v=202304300855" type="text/javascript"></script>
+    <script src="ext/main.js" type="text/javascript"></script>
+    
+    <script type="text/javascript">
+        window.jsui={
+            uri: 'https://gy.hunau.edu.cn/',
+            contextPath : '',
+            sysPycc : ""
+        };
+        //全局配置
+        $.ajaxSetup({
+            beforeSend: function(jqXHR, settings) {
+                //在请求前给修改url（增加一个时间戳参数）
+                settings.url += settings.url.match(/\?/) ? "&" : "?";
+                settings.url += "_t_s_=" + new Date().getTime();
+            },
+        });
+        var global_local = "";
+        $(function(){
+            if(jutil.isMobile()){
+                var neg = $('.main-header').outerHeight() + $('.main-footer').outerHeight();
+                var window_height = $(window).height();
+                $(".mui-scroll-wrapper").css("height", window_height - neg);
+            }
+            $("a").each(function(){
+                var href = $(this).attr("href");
+                if(jutil.isNotEmpty(href) && href != "#" && href.indexOf("javascript") < 0 && href.indexOf("_t_s_") < 0 && href.indexOf("#") == -1){
+                    var timeStamp = new Date().getTime();
+                    $(this).attr("href", href.indexOf("?") > -1 ? href + "&_t_s_=" + timeStamp : href + "?_t_s_="+timeStamp);
+                }
+            });
+            if(jutil.isNotEmpty(global_local)){
+                loadProperties(global_local);
+            }
+        });
+        
+        //sf-datatable.js和common.js会调用此方法，检查我的收藏的状态
+        function _checkFocusMenu(o){
+            var that = $(o);
+            if(that.length>0){
+                $.get("content/admin/focusMenu/myfocus/GY3301", null, function(msg){
+                    if(msg){
+                        that.html('<i class="fa fa-heart fa-lg"></i> <span>取消收藏</span>');
+                        that.click(function(){
+                            _cancelFocusMenu(this);
+                        })
+                    }else{
+                        that.click(function(){
+                            _setFocusMenu(this);
+                        })
+                    }
+                });
+            }
+        }
+
+        function _setFocusMenu(o){
+            var that = $(o);
+            $.post("content/admin/focusMenu/GY3301", null, function(msg){
+                //$("i", $this).attr("class", "fa fa-heart fa-lg");
+                if(msg){
+                    that.html('<i class="fa fa-heart fa-lg"></i> <span>取消收藏</span>');
+                    that.blur();
+                    that.off();
+                    that.click(function(){
+                        _cancelFocusMenu(this);
+                    })
+                }
+            });
+        }
+
+        function _cancelFocusMenu(o){
+            var that = $(o);
+            $.ajax({
+                type : "post",
+                url : "content/admin/focusMenu/myfocus/GY3301",
+                success: function(msg){
+                    if(msg){
+                        that.html('<i class="fa fa-heart-o fa-lg"></i> <span>收藏</span>');
+                        that.blur();
+                        that.off();
+                        that.click(function(){
+                            _setFocusMenu(this);
+                        })
+                    }
+                }
+            });
+        }
+        function loadProperties(lang) {
+            $.i18n.properties({
+                name: 'message',    //属性文件名     命名格式： 文件名_国家代号.properties
+                path: 'content/js/i18n/',   //注意这里路径是你属性文件的所在文件夹
+                mode: 'map',
+                language: lang,     //这就是国家代号 name+language刚好组成属性文件名：message+zh -> message_zh.properties
+                callback: function () {
+                   $("[data-locale]").each(function () {
+                       $(this).html($.i18n.prop($(this).data("locale")));
+                   });
+                }
+           });
+       }  
+    </script>
+  </body>
+</html>

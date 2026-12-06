@@ -1,0 +1,65 @@
+{
+  "firstWeekMonday": "2026-09-06T16:00:00.000Z",
+  "courses": [
+    {
+      "id": "c-0001",
+      "name": "编译原理",
+      "teacher": "王建国",
+      "classroom": "十教 305",
+      "weeks": "1-16(周)",
+      "periods": "03-04",
+      "dayOfWeek": 1,
+      "startPeriod": 3,
+      "endPeriod": 4,
+      "isCustom": false
+    },
+    {
+      "id": "c-0002",
+      "name": "操作系统",
+      "teacher": "刘敏",
+      "classroom": "九教 201",
+      "weeks": "1-12,14-16(周)",
+      "periods": "05-06",
+      "dayOfWeek": 3,
+      "startPeriod": 5,
+      "endPeriod": 6,
+      "isCustom": false
+    },
+    {
+      "id": "c-0003",
+      "name": "大学物理实验",
+      "teacher": "陈志强",
+      "classroom": "实验楼 B102",
+      "weeks": "2-16(周)",
+      "periods": "09-12",
+      "dayOfWeek": 5,
+      "startPeriod": 9,
+      "endPeriod": 12,
+      "isCustom": false
+    },
+    {
+      "id": "c-0004",
+      "name": "形势与政策",
+      "teacher": "赵红",
+      "classroom": "二教 108",
+      "weeks": "3-9(周)",
+      "periods": "05-06",
+      "dayOfWeek": 2,
+      "startPeriod": 5,
+      "endPeriod": 6,
+      "isCustom": false
+    },
+    {
+      "id": "c-0006",
+      "name": "体育（羽毛球）",
+      "teacher": "孙丽",
+      "classroom": "体育馆",
+      "weeks": "1-16(周)",
+      "periods": "03-04",
+      "dayOfWeek": 7,
+      "startPeriod": 3,
+      "endPeriod": 4,
+      "isCustom": false
+    }
+  ]
+}

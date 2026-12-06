@@ -1,0 +1,28 @@
+{
+  "format": "chilleast-modern",
+  "version": 1,
+  "exportedAt": "2026-11-26T21:30:00",
+  "settings": {
+    "theme": "light"
+  },
+  "localData": {
+    "lastTab": "timetable",
+    "timetableRules": [
+      {
+        "id": "ok-1",
+        "type": "reschedule",
+        "description": "唯一的一条合法规则",
+        "createdAt": "2026-11-20T10:00:00",
+        "enabled": true,
+        "data": {
+          "week": 12
+        }
+      },
+      {
+        "id": "bad-missing-type",
+        "description": "缺 type"
+      },
+      "not-an-object-at-all"
+    ]
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/campus-card.json",
+  "title": "campus-card payload",
+  "description": "Derived from test/fixtures/campus-card/expected-payment-code.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "info": {
+      "type": "object",
+      "properties": {
+        "balance": {
+          "type": "string"
+        },
+        "idserial": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "openid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "balance",
+        "idserial",
+        "name",
+        "openid"
+      ],
+      "additionalProperties": false
+    },
+    "infoText": {
+      "type": "string"
+    },
+    "paycode": {
+      "type": "string"
+    },
+    "qrBase64": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "info",
+    "infoText",
+    "paycode",
+    "qrBase64"
+  ],
+  "additionalProperties": false
+}

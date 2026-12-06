@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/library.json",
+  "title": "library payload",
+  "description": "Derived from test/fixtures/library/expected-book-detail.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "additionalInfo": {
+      "type": "array",
+      "items": {}
+    },
+    "author": {
+      "type": "string"
+    },
+    "availableCount": {
+      "type": "integer"
+    },
+    "callNumber": {
+      "type": "string"
+    },
+    "catalogItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "holdings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "accessionNo": {
+            "type": "string"
+          },
+          "barcode": {
+            "type": "string"
+          },
+          "copyType": {
+            "type": "string"
+          },
+          "holdingUnit": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "price": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "volume": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessionNo",
+          "barcode",
+          "copyType",
+          "holdingUnit",
+          "location",
+          "notes",
+          "price",
+          "status",
+          "volume"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "isbn": {
+      "type": "string"
+    },
+    "physicalDesc": {
+      "type": "string"
+    },
+    "price": {
+      "type": "string"
+    },
+    "publishInfo": {
+      "type": "string"
+    },
+    "series": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "totalCount": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "additionalInfo",
+    "author",
+    "availableCount",
+    "callNumber",
+    "catalogItems",
+    "holdings",
+    "isbn",
+    "physicalDesc",
+    "price",
+    "publishInfo",
+    "series",
+    "subject",
+    "summary",
+    "title",
+    "totalCount"
+  ],
+  "additionalProperties": false
+}

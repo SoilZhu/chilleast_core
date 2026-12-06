@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/classrooms.json",
+  "title": "classrooms payload",
+  "description": "Derived from test/fixtures/classrooms/expected-rooms.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "JSMC": {
+        "type": "string"
+      },
+      "ZWS": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "JSMC",
+      "ZWS"
+    ],
+    "additionalProperties": false
+  }
+}

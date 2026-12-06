@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/exams.json",
+  "title": "exams payload",
+  "description": "Derived from test/fixtures/exams/expected-exam-detail.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "detail": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "allTimes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "endTime": {
+          "type": "string"
+        },
+        "rawTimeStrs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "startTime": {
+          "type": "string"
+        },
+        "studentId": {
+          "type": "string"
+        },
+        "studentName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "allTimes",
+        "endTime",
+        "rawTimeStrs",
+        "startTime",
+        "studentId",
+        "studentName"
+      ],
+      "additionalProperties": false
+    },
+    "listItems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dataUrl": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "stopExam": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "dataUrl",
+          "status",
+          "stopExam"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "detail",
+    "listItems"
+  ],
+  "additionalProperties": false
+}

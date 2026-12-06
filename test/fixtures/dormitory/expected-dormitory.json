@@ -1,0 +1,41 @@
+{
+  "isBedHtmlValid": true,
+  "info": {
+    "isAssigned": true,
+    "building": "金岸1栋",
+    "unit": null,
+    "floor": "第6层",
+    "room": "629",
+    "bed": "4",
+    "academicYear": "2026",
+    "termCode": "1",
+    "termName": "秋季学期",
+    "fields": [
+      {
+        "code": "ssl",
+        "label": "宿舍楼",
+        "value": "金岸1栋"
+      },
+      {
+        "code": "dy",
+        "label": "单元",
+        "value": ""
+      },
+      {
+        "code": "lc",
+        "label": "楼层",
+        "value": "第6层"
+      },
+      {
+        "code": "fj",
+        "label": "宿舍",
+        "value": "629"
+      },
+      {
+        "code": "ch",
+        "label": "床号",
+        "value": "4"
+      }
+    ]
+  }
+}

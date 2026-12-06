@@ -1,0 +1,47 @@
+[
+  {
+    "id": "leave-0001",
+    "typeName": "事假",
+    "startTime": "2026-12-01 08:00",
+    "endTime": "2026-12-03 12:00",
+    "days": 2,
+    "hours": 4,
+    "reason": "家中有事",
+    "auditStatus": "0",
+    "auditStatusName": "待审核",
+    "auditResultName": "",
+    "hasFile": true,
+    "statusLabel": "待审核",
+    "canDelete": true
+  },
+  {
+    "id": "leave-0002",
+    "typeName": "病假",
+    "startTime": "2026-11-18 00:00",
+    "endTime": "2026-11-19 00:00",
+    "days": 1,
+    "hours": 0,
+    "reason": "发热就诊",
+    "auditStatus": "9",
+    "auditStatusName": "已审核",
+    "auditResultName": "同意",
+    "hasFile": false,
+    "statusLabel": "已审核·同意",
+    "canDelete": false
+  },
+  {
+    "id": "leave-0003",
+    "typeName": "公假",
+    "startTime": "2026-11-10 08:00",
+    "endTime": "2026-11-10 18:00",
+    "days": 0,
+    "hours": 10,
+    "reason": "代表学院参加学科竞赛",
+    "auditStatus": "8",
+    "auditStatusName": "审核中",
+    "auditResultName": "",
+    "hasFile": false,
+    "statusLabel": "审核中",
+    "canDelete": false
+  }
+]

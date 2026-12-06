@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>&nbsp;</title>
+    <meta charset="utf-8">
+    <!--iso数字识别手机号-->
+    <meta name="format-detection" content="telephone=no">
+    <!--禁用双击放大放小-->
+    <meta content="width=device-width,initial-scale=1.0, user-scalable=no,minimum-scale=1.0,maximum-sclale=1.0" name="viewport">
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta content="keyword1,keyword2,keyword3" http-equiv="keywords"/>
+    <meta content="" http-equiv="description"/>
+    <!--<meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">-->
+
+    <link rel="stylesheet" href="/css/static.css?v=20231009">
+    <script src="/js/common/jquery-1.11.3.min.js" type="text/javascript"></script>
+    <script src="/js/i18njs.js?v=20220523" type="text/javascript"></script>
+    <!--<script th:src="@{//res.wx.qq.com/open/js/jweixin-1.6.0.js}" type="text/javascript"></script>-->
+    <script src="/js/ws/jweixin-1.6.0.js" type="text/javascript"></script>
+    <!--wp-1.0.js 是微哨提供的集成和支持微信浏览器和微哨i大工app内置浏览器的js  -->
+    <script type="text/javascript" src="/js/ws/wp-1.0.js?v=20200701" charset="utf-8"></script>
+    <script type="text/javascript" src="/js/ws/whistle-6.0.3.js" charset="utf-8"></script>
+    <script src="/js/common/common.js?v=20210113" type="text/javascript" }></script>
+    <script src="/js/common/dkyw.js?v=20260528" type="text/javascript"></script>
+
+    <script src="/js/common/jsencrypt.js?v=2023051107" type="text/javascript" }></script>
+    <script src="/js/common/jsencrypt.min.js?v=2023051107" type="text/javascript" }></script>
+    <script src="/js/common/crypto-js.js?v=2023051107" type="text/javascript" }></script>
+    <script src="/js/common/my-encryption.js?v=2023051108" type="text/javascript" }></script>
+    <!--隐藏微信右上角按钮-->
+    <script src="/js/common/wxhide.js?v=20231010" type="text/javascript"></script>
+    <script src="/js/mhdialog/js/mhdialog.js?v=20200701" type="text/javascript"></script>
+    <script src="https://learn.chaoxing.com/res/js/CXJSBridge.js" type="text/javascript"></script>
+    <script type="text/javascript">
+        var i18n_language_session = 'zh_CN';//获取session
+        if (i18n_language_session == null || i18n_language_session == "") {
+            i18n_language_session = "zh_CN";
+        }
+        document.oncontextmenu=function(e){
+            e.preventDefault();
+        };
+    </script>
+<script type="text/javascript" src="http://learn.chaoxing.com/res/js/CXJSBridge.js"></script>
+<script src="/js/homepage/index.js?v=20220820" type="text/javascript"></script>
+<!--首页-->
+<!--<title>首页</title>-->
+<style>
+        .grzx{
+            /* text-align: right; */
+            width: 80px;
+            float: right;
+            height: 25px;
+            /* border: 1px solid; */
+            border: 1px solid #fff;
+            border-radius: 10px;
+            line-height: 25px;
+        }
+        .card p4{
+            font-size: 16px;
+            width: 100%;
+            display: inline-block;
+            height: 45px;
+            line-height: 45px;
+        }
+    </style>
+</head>
+<input id="openid" value="FEA275B6280F7863C75FE57AFE4004386CD8065A797E3D462F924286B82B0C02245E9D0B4DF389D37A94891E99FC7217" type="hidden">
+<body>
+<div class="top">
+    <h1>
+        <a class="fl" id="topbalk"><img src="/images/arrow-black-l.png"></a>
+        <!--校园卡移动服务平台-->
+        <p1 class="fl">校园卡移动服务平台</p1>
+    </h1>
+    <div class="card cardbg" style="background-image: url(../images/cardbg-bks.png)">
+        <div class="card-logo">
+            <p3 class="usermesg" style="height: 25px;line-height: 35px;font-size: 14px;display: inline-block;margin-top: -10px;float: right">
+                <p class="mr5">测试学生</p>
+                <p>202400000001</p>
+            </p3>
+        </div>
+        <p class="grzx">
+            <a href="/myaccount/openMyAccount?openid=SCRUBBED">个人中心</a>
+        </p>
+        <p1>
+            <span name="showbalanceid">余额:￥0.10</span>
+            <img class="eye" id="eyeid" src="/images/white-show.png" >
+        </p1>
+        <p4>
+            
+        </p4>
+        <p1 id=SCRUBBED" style="display: none">0.10</p1>
+        <p1 id=SCRUBBED" style="display: none">0.00</p1>
+        <p2 style="width: 60px">本科生</p2>
+        <p2>账户状态：正常</p2>
+        <!--有效期-->
+        <p3 class="fr">有效期：2028-07-13</p3>
+    </div>
+</div>
+<div class="code-w">
+    <a href="/virtualcard/openVirtualcard?openid=SCRUBBED&amp;displayflag=1&amp;id=18" displayflag="1">
+        <!--<img th:src="@{${func.imgurl}}">-->
+        <div name="/images/icon-scan.png" style="background: url(/images/icon-scan.png) no-repeat"></div>
+        <p>扫一扫</p>
+        
+    </a><a href="/virtualcard/openVirtualcard?openid=SCRUBBED&amp;displayflag=1&amp;id=27" displayflag="1">
+        <!--<img th:src="@{${func.imgurl}}">-->
+        <div name="/images/icon-code.png" style="background: url(/images/icon-code.png) no-repeat"></div>
+        <p>付款码</p>
+        
+    </a>
+</div>
+<div class="news-w">
+    <img src="/images/icon-new.png">
+    <ul class="news-li">
+        
+        <li>
+            <a href="/notice/openMessageNoticeList?openid=SCRUBBED">
+				<span class="fl">
+					<p>暂无新通知</p>
+					
+				</span>
+                <span class="fr">
+					<img src="/images/arrow-black-r.png">
+					<i></i>
+				</span>
+            </a>
+        </li>
+    </ul>
+</div>
+<div class="menu-w">
+    <ul class="menu-list">
+        <li class="menu">
+            <a href="/losscard/openCardReportLoss?openid=SCRUBBED&amp;displayflag=1&amp;id=1">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-kpgs.png) no-repeat"></div>
+                <p>卡片挂失</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/cardpay/openCardReplace?openid=SCRUBBED&amp;displayflag=1&amp;id=31">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykdc.png) no-repeat"></div>
+                <p>校园卡代充</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/losscard/openCardsolutionHang?openid=SCRUBBED&amp;displayflag=1&amp;id=2">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-kpjg.png) no-repeat"></div>
+                <p>卡片解挂</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/losscard/openLossCard?openid=SCRUBBED&amp;displayflag=1&amp;id=3">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-cxysk.png) no-repeat"></div>
+                <p>查询遗失卡</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/selftrade/openQueryCardSelfTrade?openid=SCRUBBED&amp;displayflag=1&amp;id=4">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-cxls.png) no-repeat"></div>
+                <p>查询流水</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/waterpage/waterHomePage?openid=SCRUBBED&amp;displayflag=1&amp;id=45">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-water.png) no-repeat"></div>
+                <p>用水服务</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/cardpay/openCardPay?openid=SCRUBBED&amp;displayflag=1&amp;id=28">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>校园卡充值</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/repair/selfHelpPhoto?openid=SCRUBBED&amp;displayflag=1&amp;id=16">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-zzpd.png) no-repeat"></div>
+                <p>照片采集</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/bill/openMyBill?openid=SCRUBBED&amp;displayflag=1&amp;id=5">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-bills1.png) no-repeat"></div>
+                <p>我的账单</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/modifyinfo/modifyPwd?openid=SCRUBBED&amp;displayflag=1&amp;id=71">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>修改密码</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/elepay/openElePay?openid=SCRUBBED&amp;displayflag=1&amp;id=30">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-df.png) no-repeat"></div>
+                <p>电控缴费</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://eticket.hunau.edu.cn/jumpV8toIndex
+&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=dzq&amp;id=79">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-dzq.png) no-repeat"></div>
+                <p>电子券</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://hub.17wanxiao.com/bsacs/dklight.action&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=bjdk_nhnydxbjdysc&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>钥匙串3.0</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/elepay/openElePayZnsd?openid=SCRUBBED&amp;displayflag=1&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-df.png) no-repeat"></div>
+                <p>养粹楼电控缴费</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://hub.17wanxiao.com/bsacs/dklight.action&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=bjdk_nhnydxbwdyy&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>我的预约</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://hub.17wanxiao.com/bsacs/dklight.action&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=bjdk_nhnydxbjfjyy&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>房间预约</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://hub.17wanxiao.com/bsacs/dklight.action&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=bjdk_nhnydxbwskqcx&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>教务考勤</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://hub.17wanxiao.com/bsacs/dklight.action&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=bjdk_nhnydxbwsysyy&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>实验室预约</p>
+                
+            </a>
+        </li>
+        <li class="menu">
+            <a href="/thirdredirect/thirdurl?redirecturi=https://hub.17wanxiao.com/bsacs/dklight.action&amp;openid=SCRUBBED&amp;displayflag=1&amp;state=bjdk_nhnydxbyysp&amp;id=SCRUBBED">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-xykcz.png) no-repeat"></div>
+                <p>预约审批</p>
+                
+            </a>
+        </li>
+        
+        
+        <li class="menu">
+            <a href="/application/openApplicationPage?openid=SCRUBBED&amp;displayflag=1&amp;id=99">
+                <!--<img th:src="@{${fun.imgurl}}">-->
+                <div style="background: url(/images/icon-zdy.png) no-repeat"></div>
+                <p>自定义</p>
+                
+            </a>
+        </li>
+    </ul>
+</div>
+<input id="openid" type="hidden" value="FEA275B6280F7863C75FE57AFE4004386CD8065A797E3D462F924286B82B0C02245E9D0B4DF389D37A94891E99FC7217">
+<input id="appId" type="hidden" value="">
+<input id="idserial" type="hidden" value="202400000001">
+<input id="qrcodeflag" type="hidden" value="1">
+</body>
+

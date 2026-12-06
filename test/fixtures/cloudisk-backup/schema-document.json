@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/cloudisk-backup.json",
+  "title": "cloudisk-backup payload",
+  "description": "Derived from test/fixtures/cloudisk-backup/expected-document.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "exportedAt": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string"
+    },
+    "localData": {
+      "type": "object",
+      "properties": {
+        "courses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "lastTab": {
+          "type": "string"
+        },
+        "timetableRules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "createdAt": {
+                "type": "string"
+              },
+              "data": {
+                "type": "object",
+                "properties": {
+                  "fromDay": {
+                    "type": "integer"
+                  },
+                  "fromWeek": {
+                    "type": "integer"
+                  },
+                  "toDay": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "fromDay",
+                  "fromWeek",
+                  "toDay"
+                ],
+                "additionalProperties": false
+              },
+              "description": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "createdAt",
+              "data",
+              "description",
+              "enabled",
+              "id",
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "courses",
+        "lastTab",
+        "timetableRules"
+      ],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "appearance": {
+          "type": "object",
+          "properties": {
+            "homeItems": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "homeItems"
+          ],
+          "additionalProperties": false
+        },
+        "languageCode": {
+          "type": "string"
+        },
+        "theme": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "appearance",
+        "languageCode",
+        "theme"
+      ],
+      "additionalProperties": false
+    },
+    "version": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "exportedAt",
+    "format",
+    "localData",
+    "settings",
+    "version"
+  ],
+  "additionalProperties": false
+}

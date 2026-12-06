@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="pragma" content="no-cache"/>
+    <meta http-equiv="cache-control" content="no-cache"/>
+            <title>我的云盘</title>
+        <link rel="stylesheet" href="/static/pc/style/pop.css?v=202607101815">
+    <link rel="stylesheet" href="/static/pc/style/common.css?v=202607101815">
+    <link rel="stylesheet" href="/static/pc/iconmoon/style.css?v=202607101815">
+    <link rel="stylesheet" href="/static/pc/style/q_style.css?v=202607101815">
+    <link rel="stylesheet" href="/static/pc/style/yunpan1.css?v=202607101815">
+    <link rel="stylesheet" href="/static/pc/lib/viewer/viewer.min.css?v=202607101815">
+    <link rel="stylesheet" href="/static/layui/css/modules/layer/default/layer.css?v=202607101815" media="all">
+    <script type="text/javascript" src="/static/js/jquery-3.7.0.min.js?v=202607101815"></script>
+    <script type="text/javascript" src="/static/pc/lib/yunpanAjax.js?v=202607101815"></script>
+<link rel="icon" href="/favicon.ico">
+<script type="text/javascript">
+    var pcChaoxingStudyApiVersion;
+    var isFolderOpen = "";
+    var p_auth_token = "";
+    var copyMaxCount = "1000";
+    var yunpanDomainName = "https://pan-yz.chaoxing.com";
+    var staticDomain = ""
+    var visitPrefix = "";
+    var versionNumber = "202607101815";
+    var barrierFree;
+    var pcForwardDomain = "chaoxing.com";
+    var noteDomainName = "https://noteyd.chaoxing.com";
+    var groupwebDomainName = "https://groupweb.chaoxing.com";
+    var pAnanasDomainName = "https://p.cldisk.com";
+    var moocImportExportAnsDomainName = "https://mooc1.chaoxing.com/import-export-ans";
+    var isPcChaoxingStudy = undefined;
+    var isPcChaoxingClass = undefined;
+    var cx_p_token = undefined;
+    var isMirror = false;
+    var haveUnitUser = true;
+    var udvc3_enc = "";
+    var isSuperstarfirefly = "";
+    var folderMode = "";
+    try {
+        // AfterInterceptor中返回
+        folderMode = eval(folderMode);
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        isFolderOpen = eval(isFolderOpen);
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        pcChaoxingStudyApiVersion = eval("0");
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // 盲童项目, 无障碍模式
+        barrierFree = eval("false");
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        isPcChaoxingStudy = eval("false");
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        isPcChaoxingClass = eval("false");
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        cx_p_token = "00000000000000000000000000000001";
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        isMirror = eval("false")
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        // AfterInterceptor中返回
+        isSharePan = eval("false")
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        udvc3_enc = "WzM0MjM4MDUzMCwiSiUyQnAlMkZQdEI1T204c1VwcU1LMmNFbERXJTJGJTJGY2xPRFNzMVFhS1RRZ3VacFFpTXM4dWdaUllWS0JXUUdrRDFyOUQlMkJwWDZPN2VIYVl2QWx0R3ZwMG5wQ0VqYUZIdWxMMFVlMHhBbjBjSE4yS3lYNlVjJTJCNHVsb1hrN25TZ3Q2RGdyRDlvSXNMaHlkMk5vUjltM21sQU5Rb1VSdTIlMkI2MjVrRjlkZzM3OUF3ZDJCVGslM0QzOTljMmVlNzY2ODhkYjI0MTMwNTVjMTcwOTA1ZGMyZCIsIjE3OTAzNDcyNDAzNTciXQ==";
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+    try {
+        isSuperstarfirefly = "";
+    } catch (e) {
+    }
+    try {
+        // AfterInterceptor中返回
+        haveUnitUser = eval("${haveUnitUser}")
+    } catch (e) {
+        console.log("忽略, "+e)
+    }
+</script>
+    <style type="text/css">
+        body .layeriframe {
+            background-color: rgba(255, 255, 255, 0);
+        }
+
+        .layui-layer-iframe iframe {
+            display: block;
+            width: 100%;
+            background-color: rgba(255, 255, 255, 0);
+        }
+    </style>
+</head>
+<body style="overflow-y: hidden">
+<!--国际化-->
+    <script>
+    var lang = {
+            "sys.params.badArguments": '参数错误'
+            , "sys.params.trylater": '操作不成功，请修改或稍后再试'
+            , "sys.resolvePathFailed": '解析路径失败'
+            , "sys.serverInternalError": '服务器内部错误'
+            , "sys.noRights": '你没有权限'
+            , "sys.saveSuccess": '保存成功'
+            , "sys.saveFailed": '保存失败'
+            , "sys.forbidden": '操作不允许'
+            , "sys.success": '操作成功'
+            , "sys.failed": '操作失败'
+            , "sys.noEnoughSpace": '云盘空间不足'
+            , "sys.upload.success": '上传成功'
+            , "sys.upload.failed": '上传失败'
+            , "sys.res.renameFailed": '重命名失败'
+            , "sys.res.renameSuccess": '重命名成功'
+            , "sys.res.moveSuccess": '移动成功'
+            , "sys.res.moveFailed": '移动失败'
+            , "sys.res.copySuccess": '拷贝成功'
+            , "sys.res.copyFailed": '拷贝失败'
+            , "sys.dir.createSucces": '创建文件夹成功'
+            , "sys.dir.rootNotExist": '获取用户根目录失败'
+            , "sys.dir.notExist": '文件夹不存在'
+            , "sys.file.empty": '大小为0kb,空文件不能上传!'
+            , "sys.file.notExist": '文件不存在'
+            , "sys.file.exist": '文件已经存在'
+            , "sys.res.notExist": '资源不存在'
+            , "sys.res.anomaly": '资源异常'
+            , "sys.incode.createError": '生成邀请码失败, 请稍后重试'
+            , "sys.res.exist": '资源已经存在'
+            , "sys.res.name.cannotEmpty": '文件/夹名称不能为空'
+            , "sys.res.name.tooLong": '文件夹名称过长,请重新编辑'
+            , "sys.res.name.emojiNotSupported": '文件/夹名称不支持emoji表情'
+            , "sys.res.notFile": '操作对象必须是文件'
+            , "sys.res.deleteSuccess": '删除成功'
+            , "sys.res.deleteFailed": '删除失败'
+            , "sys.share.success": '分享成功'
+            , "sys.share.cancelSuccess": '取消分享成功'
+            , "sys.share.failed": '分享失败'
+            , "sys.share.exist": '分享已存在'
+            , "sys.share.notExist": '分享不存在'
+            , "sys.share.joinSuccess": '加入成功'
+            , "sys.share.saveSuccess": '保存成功'
+            , "sys.share.card.file.message": '我使用超星云盘给你分享了一个文件'
+            , "sys.share.card.folder.message": '我使用超星云盘给你分享了一个文件夹'
+            , "sys.share.outOfDate": '你来晚了，分享已过期'
+            , "sys.share.canceld": '文件夹管理员已取消你的共享权限'
+            , "sys.share.deleted": '你来晚了，分享的文件已经被删除了'
+            , "sys.share.noRight": '你没有权限查看该分享'
+            , "sys.share.persion.onlyCanDelSelf": '非分享人只能删除自己'
+            , "sys.share.noEnoughSpace": `分享者云盘空间不足`
+            , "sys.notification.success": '通知成功'
+            , "sys.notification.failed": '通知失败'
+            , "sys.rest.unit.getdataFailed": '请求单位联系人数据失败'
+            , "sys.download.notfound": '没有对应下载地址'
+            , "sys.belonger.notfound": '没有对应版权人'
+            , "sys.token.createFailed": '生成token失败'
+            , "sys.company.notExist": '单位不存在'
+            , "sys.user.notfound": '用户不存在'
+            , "sys.storage.crcCheckFailed": 'crc检查失败'
+            , "sys.storage.saveTempFileFailed": '保存临时文件失败'
+            , "sys.storage.transferFileFailed": '标记文件失败'
+            , "sys.appversion.notfound": '当前无版本信息'
+            , "views.pageNotExist": '您访问的页面不存在'
+            , "views.toPan": '进入超星云盘'
+            , "views.panName": '超星云盘'
+            , "views.myPan": '我的云盘'
+            , "views.sharePan": '共享云盘'
+            , "views.toOldPan": '切换至旧云盘'
+            , "views.toNewPan": '使用新版'
+            , "views.myShare": '我的分享'
+            , "views.downloadClient": '云盘上传工具'
+            , "views.recycleBin": '回收站'
+            , "views.upload": '上传'
+            , "views.newFolder": '新建文件夹'
+            , "views.goback": '返回'
+            , "views.search": '搜索'
+            , "views.sort": '分类'
+            , "views.sort.all": '全部'
+            , "views.sort.pic": '图片'
+            , "views.sort.music": '音乐'
+            , "views.sort.video": '视频'
+            , "views.sort.doc": '文档'
+            , "views.sort.others": '其他'
+            , "views.style.transverse": '横向排列'
+            , "views.style.vertical": '纵向排列'
+            , "views.allfiles": '全部文件'
+            , "views.share.saveToMyPan": '保存至我的云盘'
+            , "views.res.size": '大小'
+            , "views.res.createDate": '创建日期'
+            , "views.files.modifyDate": '修改日期'
+            , "views.res.moveTo": '移动到'
+            , "views.res.yunpanUpload": '云盘上传'
+            , "views.res.open": '打开'
+            , "views.res.download": '下载'
+            , "views.res.move": '移动'
+            , "views.res.rename": '重命名'
+            , "views.res.share": '分享'
+            , "views.res.delete": '删除'
+            , "views.files.delete.title": '删除确认'
+            , "views.res.delete.confirm": '确定要删除吗?'
+            , "views.files.rename.title": '请输入文件名称'
+            , "views.folder.rename.title": '请输入文件夹名称'
+            , "views.recycleBin.empty": '清空回收站'
+            , "views.recycleBin.empty.confirm": '确定要清空回收站吗'
+            , "views.recycleBin.delDate": '删除时间'
+            , "views.recycleBin.remainingTime": '有效时间'
+            , "views.recycleBin.restore": '还原'
+            , "views.recycleBin.delete.confirm": '确定要永久删除吗？'
+            , "views.recycleBin.restore.title": '恢复确认'
+            , "views.recycleBin.restore.confirm": '确定要恢复吗？'
+            , "views.recycleBin.restore.conflict.title": '还原文件'
+            , "views.recycleBin.restore.conflict.confirm": '还原的位置已经包含了同名的文件，请选择你的操作'
+            , "views.recycleBin.restore.conflict.existed": '已有文件'
+            , "views.recycleBin.restore.conflict.target": '正在还原的文件'
+            , "views.recycleBin.restore.conflict.replaceBtn": '替换文件'
+            , "views.recycleBin.restore.conflict.saveBtn": '保留两个文件'
+            , "views.share.ASharedFilesToB": '保存至我的云盘'
+            , "views.share.myShare": '我的分享'
+            , "views.share.files": '分享的文件'
+            , "views.share.date": '分享时间'
+            , "views.share.timeOut": '失效时间'
+            , "views.share.timeOut.forever": '永久有效'
+            , "views.share.code.error": '提取码错误'
+            , "views.share.code": '提取码'
+            , "views.share.cancel.ask": '您确定要取消分享吗'
+            , "views.share.cancel.title": '取消分享'
+            , "views.share.cancel.confrim": '取消分享后，该条分享记录将被删除，好友将无法再访问此分享链接'
+            , "views.share.code.title": '给您分享了加密文件'
+            , "views.share.code.confirm": '请输入提取密码'
+            , "views.share.code.confirmBtn": '提取文件'
+            , "views.share.save.title": '保存到'
+            , "views.share.save.btn": '保存到云盘'
+            , "views.share.msgToPerson": '发送给好友'
+            , "views.share.linkshare": '分享链接'
+            , "views.share.type": '分享方式'
+            , "views.share.type.secret": '加密'
+            , "views.share.type.secret.expl": '仅限拥有密码者可查看，更加隐私安全'
+            , "views.share.type.normal": '公开'
+            , "views.share.type.normal.expl": '任何人可查看和下载'
+            , "views.share.time": '有效时间'
+            , "views.share.time.forever": '永久有效'
+            , "views.share.warn": '配合净网行动，云盘严厉打击色情低俗等不良信息的传播行为，如发现，将封禁账号。'
+            , "views.upload.warn": '严禁利用云盘上传、传播暴力恐怖、色情及其他违法信息，一经查处将严格按照相关法律法规处理。'
+            , "views.search.emptyWarn": '请输入关键词'
+            , "views.search.result": '检索结果'
+            , "views.selectWarn": '请选择'
+            , "views.sureBtn": '确定'
+            , "views.cancelBtn": '取消'
+            , "views.closeBtn": '关闭'
+            , "views.andSoOn": '等'
+            , "views.sndToPerson.warn": '请选择发送人'
+            , "views.sndToPerson.success": '发送成功'
+            , "views.share.linkNeverExpires": '链接永久有效'
+            , "views.share.secretSuccess": '成功创建私密链接'
+            , "views.share.normalSuccess": '成功创建公开链接'
+            , "views.share.copyLinkAndPwd": '复制链接及密码'
+            , "views.share.copyLink": '复制链接'
+            , "views.share.copy": '复制'
+            , "views.share.copyLinkSuccess": '复制成功'
+            , "views.share.linkHelp": '可以将链接发送给你的QQ等好友'
+            , "views.share.link": '链接'
+            , "views.share.pwd": '提取码'
+            , "views.upload.title": '上传文件'
+            , "views.upload.addFile": '添加文件'
+            , "views.rootDir": '根目录'
+            , "views.upload.redo": '重新上传'
+            , "views.upload.doing": '正在上传'
+            , "views.n.days": '天'
+            , "views.v.recover": '恢复'
+            , "views.n.forever": '永久'
+            , "sys.copySuccess": '复制成功'
+            , "sys.recycleBin.clearSuccess": '清空成功'
+            , "sys.recycleBin.restoreSuccess": '恢复成功'
+            , "sys.addSuccess": '添加成功'
+            , "sys.updateSuccess": '更新成功'
+            , "sys.querySuccess": '查询成功'
+            , "sys.createSuccess": '创建成功'
+            , "sys.fileprosser": '文件转码中'
+            , "sys.decompression": '正在解压'
+            , "sys.filesize": '文件过大'
+            , "sys.sharepan.unopened": '共享云盘未开通'
+            , "sys.unrecognized.filetype": '不能识别的文件类型, 上传失败'
+            , "sys.illegal.wards": '名称包含违规词'
+            , "sys.collected": '已收藏过当前资源'
+            , "sys.file.deleted": '文件已删除'
+            , "sys.account.frozen": '账号已冻结'
+            , "sys.account.prohibitedupload": '当前账号禁止上传'
+            , "sys.file.previewnotsupported": '不支持预览'
+            , "sys.duplicate.data": '重复数据'
+            , "sys.file.exceeds.limit": '文件大小超出限制'
+            , "sys.user.certify": '请先完成实名认证'
+            , "views.filename": '文件名'
+            , "views.folders.sharedtome": '共享给我的文件夹'
+            , "views.pin": '置顶'
+            , "views.unpin": '取消置顶'
+            , "views.sensitive.content": '文件名包含敏感内容'
+            , "views.illegal.content": '文件名包含非法内容'
+            , "views.modifiedDate": '操作时间'
+            , "views.inviationcode": '邀请码'
+            , "views.sharescope": '共享范围'
+            , "views.private": '私有'
+            , "views.visibleOnlyMe": '仅自己可见'
+            , "views.shared": '共享'
+            , "views.CollaborateCodes": '通过邀请码与他人协作管理'
+            , "views.eBook": '电子书'
+            , "views.subject": '专题'
+            , "views.journal": '期刊'
+            , "views.newspaper": '报纸'
+            , "views.photo": '图片'
+            , "views.video": '视频'
+            , "views.audio": '音频'
+            , "views.installationPackage": '安装包'
+            , "views.compressedPackage": '压缩包'
+            , "views.note": '笔记'
+            , "views.topic": '话题'
+            , "views.title": '题目'
+            , "views.others": '其他'
+            , "views.allShares": '所有共享人'
+            , "views.creator": '创建者'
+            , "views.inviationCodeOrQRCode": '分享「邀请码」或「二维码」快速添加共享人'
+            , "views.QRCode": '二维码'
+            , "views.selected": '已选择'
+            , "views.outof": '个，共'
+            , "views.ge": '个'
+            , "views.totalof": '共'
+            , "views.dragFileUpload": '将文件拖拽至此区域'
+            , "views.selectLocalFile": '本地文件'
+            , "views.selectLocalFolder": '本地文件夹'
+            , "views.uploadNote": '注：每次最多可以上传 1000 个文件'
+            , "views.state": '状态'
+            , "views.operation": '操作'
+            , "views.upload.limitcount": '上传文件超出了限制,一次只能选择{param1}个文件!'
+            , "views.upload.Uploaded": '已上传'
+            , "views.upload.filesizeLimit": '文件大小超出{param1}限制!'
+            , "views.upload.filesizeLimitCloudDisk": '大小超过{param1},请使用客户端上传。'
+            , "views.upload.canceled": '已取消'
+            , "views.upload.restart": '重新开始'
+            , "views.upload.duplicateFile": '重复文件'
+            , "views.upload.or": '或'
+            , "views.folder.failedCreateFolder": '创建文件夹失败'
+            , "views.page.nofile": '暂无数据'
+            , "views.page.shareFrom": '来自{param1}的分享'
+            , "views.page.hint": '提示'
+            , "views.page.top": '确定要置顶吗？'
+            , "views.page.untop": '确定要取消置顶吗？'
+            , "views.page.edit": '修改'
+            , "views.page.more": '更多'
+            , "views.page.forward": '转发'
+            , "views.page.selectDestDir": '选择目标目录'
+            , "views.page.rootDir": '根目录'
+            , "views.page.selectDestFolder": '请选择目标文件夹!'
+            , "views.page.loadingListError": '加载列表出错'
+            , "views.page.moveFileError": '移动文件异常'
+            , "views.page.createFolderError": '创建文件夹失败'
+            , "views.page.forwardTo": '转发到'
+            , "views.page.forward.group": '小组'
+            , "views.page.forward.message": '消息'
+            , "views.page.forward.contacts": '通讯录'
+            , "views.page.forward.notice": '通知'
+            , "views.page.forward.inbox": '站内信函'
+            , "views.page.forward.copylink": '复制链接'
+            , "views.page.forward.copySuccess": '复制成功'
+            , "views.page.forward.groupChat": '群聊'
+            , "views.page.forward.cloudDiskFile": '云盘文件'
+            , "views.page.forward.fileFrom": `来自 - {param1} 的云盘`
+            , "views.page.forward.from": '来自 - {param1}'
+            , "views.page.forward.scanQrCodeMsg": '扫描二维码，查看分享内容'
+            , "views.page.forward.savePicture": '保存成图片'
+            , "views.page.forward.followed": '关注'
+            , "views.page.forward.searchResult": '搜索结果'
+            , "views.page.forward.noSearchResult": '暂无搜索结果'
+            , "views.page.forward.inputMsg": '输入留言'
+            , "views.page.forward.failledToForward": '转发文件失败'
+            , "views.page.forward.forwardSuccess": '转发成功'
+            , "views.page.recycle.goBack": '返回上一级'
+            , "views.page.recycle.operationTime": '操作时间'
+            , "views.page.recycle.expiresTime": '失效时间'
+            , "views.page.shareScope.add": '添加'
+            , "views.page.shareScore.setAdmin": '设为管理员'
+            , "views.page.shareScore.cancelAdmin": '取消管理员'
+            , "views.page.shareScore.admin": '管理员'
+            , "views.page.shareScore.creator": '创建者'
+            , "views.page.preview.amplification": '放大'
+            , "views.page.preview.lessen": '缩小'
+            , "views.page.preview.spin": '旋转'
+            , "views.page.preview.report": '举报'
+            , "views.page.upload.uploading": '上传中'
+            , "views.sharepan.permissionSetting": '权限设置'
+            , "views.sharepan.selectTargetFile": '选择目标文件'
+            , "views.sharepan.upload.saving": '保存中，请稍候...'
+            , "views.sharepan.permissonSetting.tip": '权限权重个人>部门>单位，个人及所在部门都设置权重的情况下，以个人权重为准。'
+            , "views.sharepan.permissonSetting.visible": '可见'
+            , "views.sharepan.permissonSetting.write": '新建/上传'
+            , "views.sharepan.permissonSetting.save": '保存/转发'
+            , "views.sharepan.selectTheData": '请选择要删除的数据!'
+            , "views.sharepan.enterContent": '请输入名称'
+            , "views.sharepan.roster.org": '组织架构'
+            , "views.sharepan.roster.role": '角色'
+            , "views.sharepan.roster.people": '人'
+            , "views.sharepan.roster.department": '部门'
+            , "views.page.downloadFailed": '下载失败!'
+            , "views.page.downloadLimitCount": '批量下载最多选择100个文件！'
+            , "views.page.downloadSubFolderTip": '文件夹内包含子文件夹，请安装学习通客户端下载。'
+            , "views.page.download500MbTip": '文件总大小超过500M限制，请安装学习通客户端下载。'
+            , "views.page.downloadEncMd5Error": '文件下载加密串生成失败，请重试！'
+            , "views.folders.sharedtome": '共享给我的文件夹'
+            , "views.page.download.urlisnull": '下载地址获取失败'
+            , "views.page.delete.confirmation": '删除确认'
+            , "views.page.goToInstall": '去安装'
+            , "views.parentFolder": '所在文件夹'
+            , "views.page.getFileInfoFailed": '获取文件信息失败'
+            , "sys.goCertify": '去认证'
+            , "sys.realNameAuthentication": '实名认证'
+            , "sys.uploadFileRequiredCertify": '上传文件需完成实名认证'
+            , "views.uploadbigfile.title": '上传大文件'
+            , "views.page.uploaderRealName": '创建者'
+            , "views.page.previewNotSupport": '不支持在线预览的文件，请下载后查看'
+            , "views.sharepan.emptyFolder": '文件夹下无文件, 不能下载'
+            , "views.success.waitAudit": '上传成功, 等待审核'
+            , "views.page.sort": '排序'
+            , "views.page.default": '默认'
+            , "views.page.filesize": '文件大小'
+            , "views.page.sortdesc": '降序'
+            , "views.page.sortasc": '升序'
+            , "views.page.loginout": '退出登录'
+            , "views.page.space": '进入空间'
+            , "views.page.linkCount": '关联数量'
+            , "views.page.netOperation": '响应净网行动，严禁利用云盘上传、传播色情暴力等违法内容，一经查处将冻结账号！'
+            , "views.page.uploadAgree": '上传即表示同意'
+            , "views.page.serviceAgreementNam": '《云盘服务协议》'
+            , "views.page.preview": '预览'
+            , "views.res.uploadTime": '上传时间'
+            , "views.page.resName": '资源名称'
+            , "views.page.resSize": '资源大小'
+            , "views.page.audit": '审核'
+            , "views.sharepan.permissonSetting.download": '下载'
+            , "views.success.createWaitAudit": '创建成功, 等待审核'
+            , "views.page.fileMaxCount": '选择数量不能超过120个'
+            , "views.recycleBin.restore.conflict.restSame": '其余的0个重命名文件都执行此操作'
+            , "views.res.copy": '复制'
+            , "views.res.copyTo": '复制到'
+            , "views.page.copyFileSuccess": '复制完成!'
+            , "views.res.copying": '文件复制中'
+            , "views.page.cancelCopyFile": '取消复制'
+            , "views.page.continueCopyFile": '继续复制'
+            , "views.page.unSelectFile": '请选择要操作的文件!'
+            , "views.cloudDisk": '云盘'
+            , "views.text": '文本'
+            , "views.theFileTypeNotSupported": '暂不支持的文件类型'
+            , "views.sharepan.permissonSetting.saveAndForwardNoRight": '下载为不允许或需要申请时, 不允许勾选保存和转发'
+            , "views.page.loading": '数据加载中, 请稍候...'
+            , "views.page.startClearSpace": '开始清理'
+            , "views.page.clearSpaceHintContent": '已添加到笔记、课程、消息等的文件, 清理后将不可用, 确定清理?'
+            , "views.page.unduplicatedFile": '未检测到重复文件'
+            , "views.page.clearDataLoading": '数据清理中, 请稍等...'
+            , "views.page.pleaseSelectFiles": '请选择要清理的文件'
+            , "views.page.waitLoading": '数据处理中, 请稍候...'
+            , "views.page.clearSpaceNoData": '无可清理的数据'
+            , "views.page.errorTryAgainLater": '异常请稍后再试'
+            , "views.clearSpace": '清理空间'
+            , "views.page.iGotIt": '知道了'
+            , "views.page.haveUploadFilesConfirm": '当前有文件正在上传，关闭页面会终止上传，是否关闭？'
+            , "views.page.close.confirmation": '关闭确认'
+            , "views.page.download500MbTip_16820": '视频超过500M仅支持单个下载。'
+            , "views.page.tooManyFilesLater": '文件数量过多，请稍后在云盘中查看。'
+            , "views.page.downloadSubFolderTip_16820": '文件夹内包含子文件夹，暂不支持下载。'
+            , "views.page.generateUploadUrlFailed": '获取上传凭证失败'
+            , "views.page.generateUploadUrlNetworkFailed": '网络错误，无法获取上传凭证'
+            , "views.folder": '文件夹'
+            , "views.sharedFolder": '共享文件夹'
+    };
+</script><div class="box">
+    <div class="content">
+        <div class="main">
+            <!--文件列表 ----start-->
+            <div class="fanyaData ppt-data-list" id="fanyaData">
+                <div class="fanyaDataWhite">
+                                            <div id="personSpace" class="person-space fr">
+    <div class="login-box">
+        <img src="https://photo.chaoxing.com/p/342380530_30" alt="" class="person-photo">
+        <span class="person-name">测试学生</span>
+        <i class="down-icon"></i>
+    </div>
+    <div class="login-down-content" style="display: none;">
+        <div class="login-down-item" onclick="goSpace('https://i.chaoxing.com')">
+            <i class="person-icon"></i>
+            进入空间
+        </div>
+        <div class="login-down-item" onclick="loginOut('/pass/logout?refer=https%3A%2F%2Fpan-yz.cldisk.com%2F')">
+            <i class="exit-icon"></i>
+            退出登录
+        </div>
+    </div>
+</div>
+        <a href="/pcuserpan/squareIndex?customRootId=&p_auth_token=" class="fs14 fr icon-gongge-in" tabindex="-1" aria-hidden="true">
+        <i class="PlusIcon icon">
+            <img src="/static/pc/images/yunpan-list/icon-1.png" alt="" class="img-b">
+            <img src="/static/pc/images/yunpan-list/icon-h.png" alt="" class="img-h">
+        </i>
+    </a>
+    <div id="filterList" class="fenlei fs14 fr" tabindex="-1" aria-hidden="true" >
+    <a href="javascript:" class="fenlei-icon" tabindex="-1" aria-hidden="true">分类<i class="PlusIcon">
+        <img src="/static/pc/images/yunpan-list/down-1.png" class="img-b"/>
+        <img src="/static/pc/images/yunpan-list/down-h.png" alt="" class="img-h">
+    </i></a>
+    <div class="fenlei_con fenlei-list" style="display: none;">
+        <div class="list">
+                        <div class="item">
+                <a href="javascript:" type="all" name="fileCategory" tabindex="8" aria-label="全部分类">
+                    <img src="/static/pc/images/yunpan-list/select.png" class="select"
+                         id=SCRUBBED" style="opacity: 1;">
+                    全部
+                </a>
+                <a href="javascript:" type="ppt" name="fileCategory" tabindex="8" aria-label="PPT分类">
+                    <img src="/static/pc/images/yunpan-list/select.png" class="select"> PPT
+                </a>
+                <a href="javascript:" type="excel" name="fileCategory" tabindex="8" aria-label="Excel分类">
+                    <img src="/static/pc/images/yunpan-list/select.png" class="select"> Excel
+                </a>
+                <a href="javascript:" type="word" name="fileCategory" tabindex="8" aria-label="Word分类">
+                    <img src="/static/pc/images/yunpan-list/select.png" class="select"> Word
+                </a>
+                <a href="javascript:" type="pdf" name="fileCategory" tabindex="8" aria-label="PDF分类">
+                    <img src="/static/pc/images/yunpan-list/select.png" class="select"> PDF
+                </a>
+            </div>
+            <div class="item">
+                <a href="javascript:" type="image" name="fileCategory" tabindex="8" aria-label="图片分类">
+                    <img src="/static/pc/images/yunpan-list/select.png" class="select">
+                    图片
+                </a>
+                <a href="javascript:" type="video" name="fileCategory" tabindex="8" aria-label="视频分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    视频
+                </a>
+                <a href="javascript:" type="audio" name="fileCategory" tabindex="8" aria-label="音频分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    音频
+                </a>
+                <a  class="categoryItem" href="javascript:" type="installpackage" name="fileCategory" tabindex="8" aria-label="安装包分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    安装包
+                </a>
+                <a  class="categoryItem" href="javascript:" type="rar" name="fileCategory" tabindex="8" aria-label="压缩包分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    压缩包
+                </a>
+            </div>
+            <div class="item">
+                <a href="javascript:" type="epub" name="fileCategory" tabindex="8" aria-label="电子书分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    电子书
+                </a>
+                <a href="javascript:" type="subject" name="fileCategory" tabindex="8" aria-label="专题分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    专题
+                </a>
+                <a href="javascript:" type="mag" name="fileCategory" tabindex="8" aria-label="期刊分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    期刊
+                </a>
+                <a href="javascript:" type="newspaper" name="fileCategory" tabindex="8" aria-label="报纸分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    报纸
+                </a>
+            </div>
+            <div class="item">
+                <a href="javascript:" type="note" name="fileCategory" tabindex="8" aria-label="笔记分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    笔记
+                </a>
+                <a href="javascript:" type="topic" name="fileCategory" tabindex="8" aria-label="话题分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    话题
+                </a>
+                <a href="javascript:" type="ti" name="fileCategory" tabindex="8" aria-label="题目分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    题目
+                </a>
+                <a href="javascript:" type="other" name="fileCategory" tabindex="8" aria-label="其他分类">
+                    <img src="/static/pc/images/yunpan-list/select.png"
+                         class="select">
+                    其他
+                </a>
+            </div>
+                    </div>
+    </div>
+</div>
+
+<div class="dataSearch fr">
+    <input id="searchValue" type="text" name="" value="" class="dataSearch_input fl" placeholder="搜索" tabindex="5"
+           role="tooltip" aria-label="搜索输入框"/>
+    <input type="button" name="" value="" class="dataSearch_bnt fl" onclick="search()" tabindex="6" aria-label="搜索"
+           role="button"/>
+    <i class="cancelSearch" style="top: 10px;" onkeydown="cancelSearch_keydown(this)" onclick="cancelSearch(this)"
+       tabindex="7" role="button" aria-label="清空搜索"></i>
+</div>
+<div class="rightCz fr fs14 w1920">
+                <a target="_new" href="https://app.xuexitong.com" tabindex="-1" aria-hidden="true" role="button"
+           aria-label="云盘上传工具">
+            <i class="PlusIcon">
+                <img src="/static/pc/images/yunpan-list/yunpan-h.png">
+            </i>
+            <span>云盘上传工具</span>
+        </a>
+                <a href="javascript:void(0);" onclick="clearSpace()" tabindex="-1"  role="button" aria-label="云盘清理空间工具" class="rightCz">
+            <i class="PlusIcon">
+                <img src="/static/pc/images/yunpan-list/recycleBin.png"/>
+            </i>
+            <span>清理空间</span>
+        </a>
+                    <a href="/pcuserpan/recycle?p_auth_token=" tabindex="-1" aria-hidden="true">
+            <i class="PlusIcon">
+                <img src="/static/pc/images/yunpan-list/recycleBin.png"/>
+            </i>
+            <span>回收站</span>
+        </a>
+    
+</div>
+<div class="bnt_group">
+            <div class="addData fl">
+            <a class="jb_btn jb_btn_104 fl fs14 upload popLocalBnt" bigFile="0" style="cursor: pointer;">
+                <span class="icon-export2"></span>
+                <span tabindex="1" role="button" aria-label="上传文件">上传文件</span>
+            </a>
+        </div>
+    
+            <a class="btnBlue btn_104 fl fs14" href="javascript:" onclick="createFolder()" id=SCRUBBED"  tabindex="-1" aria-hidden="true">新建文件夹</a>
+        <div class="btn_box fl fs14" style="display: none;">
+                    <a style="display:none;" id=SCRUBBED" href="javascript:" class="download_btn" onclick="batchDownload()">下载</a>
+                <a style="display:none;" id=SCRUBBED" href="javascript:" onclick="move(this,true)">移动</a>
+                
+        <a style="display:none;" id=SCRUBBED" href="javascript:" onclick="deleteFile(this,true)">删除</a>
+    </div>
+</div>
+<div class="dataNum clearfix">
+    <div class="fr sort-down-content">
+        <div class="sort-btn"><i class="icon-sort"></i>排序</div>
+        <div class="sort-down-list">
+            <div class="sort-down-item sort-order-field current" val="default">默认<span class="icon-gou"></span></div>
+            <div class="sort-down-item sort-order-field" val="name">文件名<span class="icon-gou"></span></div>
+            <div class="sort-down-item sort-order-field" val="filesize">文件大小<span class="icon-gou"></span></div>
+            <div class="sort-down-item sort-order-field" val="uploadDate">创建日期<span class="icon-gou"></span></div>
+            <div class="sort-down-item sort-order-field" val="downloadCount">下载数量<span class="icon-gou"></span></div>
+                        <div class="slide-line"></div>
+            <div class="sort-down-item sort-order-type current" val="desc">降序<span class="icon-gou"></span></div>
+            <div class="sort-down-item sort-order-type" val="asc">升序<span class="icon-gou"></span></div>
+        </div>
+    </div>
+    <div class="fr" id="fileCount">
+        <div class="fr" id=SCRUBBED">个</div>
+        &nbsp<div id=SCRUBBED" class="fr" style="margin-right: 5px">0</div>&nbsp;
+        <div id=SCRUBBED" style="margin-right: 5px" class="fr">共</div>
+    </div>
+    <div class="fr selected" style="display: none;">已选择 <span class="colorBlue selectNum">0</span>
+    </div><!--选中显示状态-->
+        <ul class="breadcrumb">
+    </ul>
+</div>
+                    
+                    <div class="dataCon ppt-list">
+                        <div class="dataHead">
+                            <ul class="dataHead_th">
+                                <li class="dataHead_check" role="checkbox" tabindex="-1" aria-hidden="true">
+                                    <input tabindex="-1" role="checkbox" aria-hidden="true" type="checkbox" name="checkbox" value=""/>
+                                </li>
+                                <li class="dataHead_file"></li>
+                                <li class="dataHead_name">文件名</li>
+                                <li class="dataHead_read fileSize">大小</li>
+                                <li class="dataHead_time uplodaDate">创建日期</li>
+                                <li class="dataHead_time searchFolder">所在文件夹</li>
+                            </ul>
+                            <ul class="dataHead_th" style="display:none;">
+                                <li class="dataHead_check"><input type="checkbox" name="checkbox" value=""/></li>
+                                <li class="dataHead_name">已选择 <span class="colorBlue">0</span> 个</li>
+                            </ul>
+                        </div>
+                        <div class="dataBody" id="filesList">
+
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+            <!--文件列表 ----end-->
+        </div>
+    </div>
+</div>
+<!-- yunpan comfirm-->
+<!-- 移动到弹出框开始 -->
+<div id="move"></div>
+<!--本地上传 -->
+<div id="upload"></div>
+<!-- 转发至结束 -->
+<script>
+    const rootdir = "1040921812082581504";
+    const _token = "00000000000000000000000000000002";
+    const encstr = "d34171a3f77471befaf2ef6f66cfcb34"
+    const currentPuid = "342380530";
+    const userFavoriteDir = "false";
+    const viewConfigJson = JSON.parse('{"uploadBtn":1,"createFolderBtn":1,"uploadToolsBtn":1,"downloadBtn":1,"forwordBtn":1,"shareBtn":1,"progressBar":0}');
+    const customRootId = "";
+    const yunpanFidEnc = "";
+    const currentFid = "128516";
+    const realname = "测试学生"
+</script>
+<script type="text/javascript" src="/static/js/iframeResizer.contentWindow.min.js?v=202607101815"></script>
+<script type="text/javascript" src="/views/js/jquery-filedownload.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/lib/jquery.nicescroll.min.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/js/layerCommonConfig.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/layui/layui.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/lib/xlPaging.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/lib/pop.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/js/event.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/lib/map.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/js/string.js?v=202607101815"></script>
+<script type="text/javascript" src="/views/js/preview.js?v=202607101815"></script>
+<script type="text/javascript" src="/views/js/utils.js?v=202607101815"></script>
+<script type="text/javascript" src="/views/js/space.js?v=202607101815"></script>
+<script type="text/javascript" src="/views/external/pc/js/form.utils.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/js/commutils.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/js/baseic/template.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/lib/viewer/common.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/js/baseic/favorite.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/js/baseic/common.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/js/clipboard.min.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/lib/viewer/viewer.js?v=202607101815"></script>
+<script type="text/javascript" src="/static/pc/js/userpan-line.js?=104"></script>
+    <script type="text/javascript" src="/static/pc/js/baseic/pc-client.js?v=202607101815"></script>
+    <script type="text/javascript" src="/static/pc/js/forward-data.js?v=202607101815"></script>
+        <script type="text/javascript" src="//sharewh.chaoxing.com/res/plugin/forword/js/forward.js "></script>
+    </body>
+</html>

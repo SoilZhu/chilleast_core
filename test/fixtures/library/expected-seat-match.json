@@ -1,0 +1,13 @@
+{
+  "matchedSeat": {
+    "roomId": 14100,
+    "seatNum": "115",
+    "firstLevelName": "图书馆",
+    "secondLevelName": "3楼",
+    "thirdLevelName": "社会科学图书阅览四区301",
+    "startTime": 1791450000000,
+    "endTime": 1791451800000,
+    "duration": "0.5"
+  },
+  "usedSeats": []
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/dormitory.json",
+  "title": "dormitory payload",
+  "description": "Derived from test/fixtures/dormitory/expected-dormitory.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "info": {
+      "type": "object",
+      "properties": {
+        "academicYear": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bed": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "building": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "floor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isAssigned": {
+          "type": "boolean"
+        },
+        "room": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "termCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "termName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "academicYear",
+        "bed",
+        "building",
+        "fields",
+        "floor",
+        "isAssigned",
+        "room",
+        "termCode",
+        "termName",
+        "unit"
+      ],
+      "additionalProperties": false
+    },
+    "isBedHtmlValid": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "info",
+    "isBedHtmlValid"
+  ],
+  "additionalProperties": false
+}

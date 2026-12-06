@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/library.json",
+  "title": "library payload",
+  "description": "Derived from test/fixtures/library/expected-book-search.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "books": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "type": "string"
+          },
+          "callNumber": {
+            "type": "string"
+          },
+          "detailParam": {
+            "type": "string"
+          },
+          "isbn": {
+            "type": "string"
+          },
+          "mainKey": {
+            "type": "string"
+          },
+          "publishYear": {
+            "type": "string"
+          },
+          "publisher": {
+            "type": "string"
+          },
+          "rawInfo": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "author",
+          "callNumber",
+          "detailParam",
+          "isbn",
+          "mainKey",
+          "publishYear",
+          "publisher",
+          "rawInfo",
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "totalCount": {
+      "type": "integer"
+    },
+    "totalPages": {
+      "type": "integer"
+    }
+  },
+  "required": [
+    "books",
+    "totalCount",
+    "totalPages"
+  ],
+  "additionalProperties": false
+}

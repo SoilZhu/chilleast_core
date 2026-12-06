@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/library.json",
+  "title": "library payload",
+  "description": "Derived from test/fixtures/library/expected-seat-match.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "matchedSeat": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "type": "string"
+        },
+        "endTime": {
+          "type": "integer"
+        },
+        "firstLevelName": {
+          "type": "string"
+        },
+        "roomId": {
+          "type": "integer"
+        },
+        "seatNum": {
+          "type": "string"
+        },
+        "secondLevelName": {
+          "type": "string"
+        },
+        "startTime": {
+          "type": "integer"
+        },
+        "thirdLevelName": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "duration",
+        "endTime",
+        "firstLevelName",
+        "roomId",
+        "seatNum",
+        "secondLevelName",
+        "startTime",
+        "thirdLevelName"
+      ],
+      "additionalProperties": false
+    },
+    "usedSeats": {
+      "type": "array",
+      "items": {}
+    }
+  },
+  "required": [
+    "matchedSeat",
+    "usedSeats"
+  ],
+  "additionalProperties": false
+}

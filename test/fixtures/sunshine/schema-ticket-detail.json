@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/sunshine.json",
+  "title": "sunshine payload",
+  "description": "Derived from test/fixtures/sunshine/expected-ticket-detail.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "content": {
+      "type": "string"
+    },
+    "expectedDepartment": {
+      "type": "string"
+    },
+    "finishTime": {
+      "type": "string"
+    },
+    "handlingDepartment": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "jieTime": {
+      "type": "string"
+    },
+    "rawSubmitter": {
+      "type": "string"
+    },
+    "remark": {
+      "type": "string"
+    },
+    "sex": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "submitter": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "wanTime": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "content",
+    "expectedDepartment",
+    "finishTime",
+    "handlingDepartment",
+    "id",
+    "jieTime",
+    "rawSubmitter",
+    "remark",
+    "sex",
+    "status",
+    "submitter",
+    "title",
+    "type",
+    "wanTime"
+  ],
+  "additionalProperties": false
+}

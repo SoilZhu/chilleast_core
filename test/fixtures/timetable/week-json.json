@@ -1,0 +1,83 @@
+{
+  "code": "1",
+  "Msg": "success",
+  "data": [
+    {
+      "zc": "12",
+      "date": [
+        {
+          "xqid": "1",
+          "mxrq": "2026-11-23",
+          "zc": "12"
+        },
+        {
+          "xqid": "2",
+          "mxrq": "2026-11-24",
+          "zc": "12"
+        },
+        {
+          "xqid": "3",
+          "mxrq": "2026-11-25",
+          "zc": "12"
+        }
+      ],
+      "courses": [
+        {
+          "courseName": "编译原理",
+          "teacherName": "王建国",
+          "classroomName": "十教 305",
+          "weekDay": "1",
+          "classTime": "10304",
+          "classWeek": "1-16",
+          "jx0408id": "c-0001"
+        },
+        {
+          "courseName": "操作系统",
+          "teacherName": "刘敏",
+          "classroomName": "九教 201",
+          "weekDay": "3",
+          "classTime": "30506",
+          "classWeek": "1-12,14-16",
+          "jx0408id": "c-0002"
+        },
+        {
+          "courseName": "大学物理实验",
+          "teacherName": "陈志强",
+          "classroomName": "实验楼 B102",
+          "weekDay": "5",
+          "classTime": "50910",
+          "coursesNote": "4",
+          "classWeek": "2-16",
+          "jx0408id": "c-0003"
+        },
+        {
+          "courseName": "形势与政策",
+          "teacherName": "赵红",
+          "classroomName": "二教 108",
+          "weekDay": "2",
+          "classTime": "",
+          "weekNoteDetail": "705,706",
+          "classWeek": "3-9",
+          "jx0408id": "c-0004"
+        },
+        {
+          "courseName": "",
+          "teacherName": "无名",
+          "classroomName": "",
+          "weekDay": "4",
+          "classTime": "40102",
+          "classWeek": "1-16"
+        },
+        {
+          "courseName": "体育（羽毛球）",
+          "teacherName": "孙丽",
+          "classroomName": "体育馆",
+          "weekDay": "0",
+          "classTime": "60304",
+          "classWeek": "1-16",
+          "jx0408id": "c-0006"
+        }
+      ]
+    }
+  ]
+}

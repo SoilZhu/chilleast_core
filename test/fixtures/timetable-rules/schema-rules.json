@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/timetable-rules.json",
+  "title": "timetable-rules payload",
+  "description": "Derived from test/fixtures/timetable-rules/expected-rules.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "object",
+  "properties": {
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "classroom": {
+                "type": "string"
+              },
+              "day": {
+                "type": "integer"
+              },
+              "dayOfWeek": {
+                "type": "integer"
+              },
+              "endPeriod": {
+                "type": "integer"
+              },
+              "fromDay": {
+                "type": "integer"
+              },
+              "fromPeriod": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "startPeriod": {
+                "type": "integer"
+              },
+              "teacher": {
+                "type": "string"
+              },
+              "toDay": {
+                "type": "integer"
+              },
+              "toPeriod": {
+                "type": "integer"
+              },
+              "week": {
+                "type": "integer"
+              },
+              "weeks": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "createdAt",
+          "data",
+          "description",
+          "enabled",
+          "id",
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "rules"
+  ],
+  "additionalProperties": false
+}

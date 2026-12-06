@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/scores.json",
+  "title": "scores payload",
+  "description": "Derived from test/fixtures/scores/expected-scores.json by scripts/derive_schema.py. Do not hand-edit structure; add relaxations to ANNOTATIONS.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "courseCode": {
+        "type": "string"
+      },
+      "courseName": {
+        "type": "string"
+      },
+      "courseNature": {
+        "type": "string"
+      },
+      "credit": {
+        "type": "string"
+      },
+      "curriculumAttributes": {
+        "type": [
+          "null",
+          "string"
+        ]
+      },
+      "examType": {
+        "type": "string"
+      },
+      "id": {
+        "type": "string"
+      },
+      "score": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "courseCode",
+      "courseName",
+      "courseNature",
+      "credit",
+      "curriculumAttributes",
+      "examType",
+      "id",
+      "score"
+    ],
+    "additionalProperties": false
+  }
+}

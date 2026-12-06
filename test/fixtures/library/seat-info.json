@@ -1,0 +1,15 @@
+{
+  "data": {
+    "matchReserve": {
+      "duration": "0.5",
+      "endTime": 1791451800000,
+      "firstLevelName": "图书馆",
+      "roomId": 14100,
+      "seatNum": "115",
+      "secondLevelName": "3楼",
+      "startTime": 1791450000000,
+      "thirdLevelName": "社会科学图书阅览四区301"
+    }
+  },
+  "success": true
+}

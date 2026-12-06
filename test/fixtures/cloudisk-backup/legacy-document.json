@@ -1,0 +1,35 @@
+{
+  "settings": {
+    "theme": "light",
+    "courseReminderMinutes": 15,
+    "appearance": {
+      "homeItems": [
+        "scores"
+      ],
+      "accentColor": "#10B981"
+    }
+  },
+  "localData": {
+    "lastTab": "scores",
+    "timetableRules": [
+      {
+        "id": "rule-2",
+        "type": "suspension",
+        "description": "国庆停课",
+        "createdAt": "2026-09-28T08:00:00",
+        "enabled": true,
+        "data": {
+          "week": 5,
+          "day": 1
+        }
+      }
+    ],
+    "manualExamList": [
+      {
+        "id": "exam-1",
+        "title": "编译原理",
+        "date": "2026-12-20 08:30"
+      }
+    ]
+  }
+}

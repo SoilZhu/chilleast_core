@@ -1,0 +1,46 @@
+{
+  "sEcho": 1,
+  "iTotalRecords": 3,
+  "iTotalDisplayRecords": 3,
+  "aaData": [
+    {
+      "ID": "leave-0001",
+      "LXMC": "事假",
+      "KSSJ": "2026-12-01 08:00",
+      "JSSJ": "2026-12-03 12:00",
+      "TS": 2,
+      "HOUR": 4,
+      "QJSY": "家中有事",
+      "SHZT": "0",
+      "SHZTMC": "待审核",
+      "SHJGMC": "",
+      "HAS_FILE": "1"
+    },
+    {
+      "ID": "leave-0002",
+      "LXMC": "病假",
+      "KSSJ": "2026-11-18 00:00",
+      "JSSJ": "2026-11-19 00:00",
+      "TS": 1,
+      "HOUR": 0,
+      "QJSY": "发热就诊",
+      "SHZT": "9",
+      "SHZTMC": "已审核",
+      "SHJGMC": "同意",
+      "HAS_FILE": "0"
+    },
+    {
+      "ID": "leave-0003",
+      "LXMC": "公假",
+      "KSSJ": "2026-11-10 08:00",
+      "JSSJ": "2026-11-10 18:00",
+      "TS": "0",
+      "HOUR": "10",
+      "QJSY": "代表学院参加学科竞赛",
+      "SHZT": "8",
+      "SHZTMC": "审核中",
+      "SHJGNR": "",
+      "HAS_FILE": "0"
+    }
+  ]
+}

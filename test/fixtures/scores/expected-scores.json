@@ -1,0 +1,32 @@
+[
+  {
+    "courseName": "编译原理",
+    "score": "92",
+    "credit": "3.5",
+    "examType": "正常考试",
+    "curriculumAttributes": "专业核心课",
+    "courseNature": "必修",
+    "courseCode": "B0301001",
+    "id": "cj-0001"
+  },
+  {
+    "courseName": "操作系统",
+    "score": "优秀",
+    "credit": "3.0",
+    "examType": "考查",
+    "curriculumAttributes": "专业核心课",
+    "courseNature": "必修",
+    "courseCode": "B0301002",
+    "id": "cj-0002"
+  },
+  {
+    "courseName": "体育（羽毛球）",
+    "score": "缓考",
+    "credit": "1.0",
+    "examType": "正常考试",
+    "curriculumAttributes": null,
+    "courseNature": "选修",
+    "courseCode": "T0102003",
+    "id": "cj-0003"
+  }
+]

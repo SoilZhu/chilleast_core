@@ -101,4 +101,38 @@ class ClassroomParser {
     }
     return results;
   }
+
+  /// Parses `/njwhd/jiaoshijieyong/queryJsjyKz` JSON response.
+  static ClassroomBorrowConfig parseBorrowConfig(Map<String, dynamic> json) {
+    final data = json['data'];
+    if (data is Map) {
+      return ClassroomBorrowConfig.fromJson(data.cast<String, dynamic>());
+    }
+    return const ClassroomBorrowConfig();
+  }
+
+  /// Parses `/njwhd/selectReviewer` JSON response.
+  static List<ClassroomReviewer> parseBorrowReviewers(
+    Map<String, dynamic> json,
+  ) {
+    final data = json['data'] as List<dynamic>? ?? const [];
+    return data
+        .whereType<Map>()
+        .map((raw) => ClassroomReviewer.fromJson(raw.cast<String, dynamic>()))
+        .where((r) => r.userId.isNotEmpty)
+        .toList();
+  }
+
+  /// Parses `/njwhd/teacher/myBorrowingClassrooms` JSON response.
+  static List<ClassroomBorrowRecord> parseBorrowRecords(
+    Map<String, dynamic> json,
+  ) {
+    final data = json['data'] as List<dynamic>? ?? const [];
+    return data
+        .whereType<Map>()
+        .map(
+          (raw) => ClassroomBorrowRecord.fromJson(raw.cast<String, dynamic>()),
+        )
+        .toList();
+  }
 }

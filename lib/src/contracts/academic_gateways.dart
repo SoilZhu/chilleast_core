@@ -57,6 +57,33 @@ abstract interface class ClassroomGateway {
     String buildingId = '',
     String roomTypeCode = '',
   });
+
+  /// Fetches classroom borrow rules and instructions (`/jiaoshijieyong/queryJsjyKz`).
+  Future<ClassroomBorrowConfig> fetchBorrowConfig();
+
+  /// Fetches available reviewers for [classroomId] (`/selectReviewer`).
+  Future<List<ClassroomReviewer>> fetchBorrowReviewers({
+    required String classroomId,
+    String ywcode = '007',
+  });
+
+  /// Uploads an optional attachment before submitting (`/jsjysq/upload`).
+  Future<void> uploadBorrowAttachment({
+    required List<int> bytes,
+    required String filename,
+  });
+
+  /// Submits a classroom borrow application (`/teacher/saveborrowingClassrooms`).
+  Future<void> submitBorrowApplication(ClassroomBorrowRequest request);
+
+  /// Fetches the user's classroom borrow records (`/teacher/myBorrowingClassrooms`).
+  Future<List<ClassroomBorrowRecord>> fetchBorrowRecords();
+
+  /// Revokes a pending classroom borrow application (`/examine/jsjy_cs`).
+  Future<void> revokeBorrowApplication({
+    required String shid,
+    required String jyid,
+  });
 }
 
 /// Pure-Dart gateway interface for Chaoxing homework queries.

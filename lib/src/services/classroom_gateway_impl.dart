@@ -33,25 +33,32 @@ class ClassroomGatewayImpl implements ClassroomGateway {
     _logger?.call(level, message);
   }
 
-  Map<String, String> _buildHeaders(String token) => {
+  Map<String, String> _buildHeaders(
+    String token, {
+    String? contentType = 'application/json',
+  }) =>
+      {
         'token': token,
         'User-Agent': _userAgent,
         'Referer': 'https://ydjwxt.hunau.edu.cn/hnnydx/',
         'Accept': 'application/json, text/plain, */*',
         'Origin': 'https://ydjwxt.hunau.edu.cn',
-        'Content-Type': 'application/json',
+        if (contentType != null) 'Content-Type': contentType,
       };
 
   Future<Map<String, dynamic>> _postJson(
     String path, {
     required String token,
     Map<String, dynamic>? queryParameters,
+    Object? data,
+    String? contentType = 'application/json',
     required String actionLabel,
   }) async {
     final response = await _dio.post<dynamic>(
       '$_baseUrl$path',
       queryParameters: queryParameters,
-      options: Options(headers: _buildHeaders(token)),
+      data: data,
+      options: Options(headers: _buildHeaders(token, contentType: contentType)),
     );
 
     if (response.statusCode != 200 || response.data == null) {
@@ -61,12 +68,12 @@ class ClassroomGatewayImpl implements ClassroomGateway {
       );
     }
 
-    final data = response.data;
-    if (data is Map<String, dynamic>) {
-      return data;
+    final payload = response.data;
+    if (payload is Map<String, dynamic>) {
+      return payload;
     }
-    if (data is Map) {
-      return data.cast<String, dynamic>();
+    if (payload is Map) {
+      return payload.cast<String, dynamic>();
     }
     throw UpstreamChangedException('Unexpected $actionLabel response payload');
   }
@@ -217,6 +224,125 @@ class ClassroomGatewayImpl implements ClassroomGateway {
         return ClassroomParser.parseClassroomsJson(map);
       },
       actionLabel: '查询空教室',
+    );
+  }
+
+  @override
+  Future<ClassroomBorrowConfig> fetchBorrowConfig() {
+    return _withTokenRetry(
+      (token) async {
+        final map = await _postJson(
+          '/jiaoshijieyong/queryJsjyKz',
+          token: token,
+          data: const <String, dynamic>{},
+          actionLabel: '获取借教室配置',
+        );
+        _ensureSuccess(map, '获取借教室配置');
+        return ClassroomParser.parseBorrowConfig(map);
+      },
+      actionLabel: '获取借教室配置',
+    );
+  }
+
+  @override
+  Future<List<ClassroomReviewer>> fetchBorrowReviewers({
+    required String classroomId,
+    String ywcode = '007',
+  }) {
+    return _withTokenRetry(
+      (token) async {
+        final map = await _postJson(
+          '/selectReviewer',
+          token: token,
+          queryParameters: {
+            'jsbh': classroomId,
+            'ywcode': ywcode,
+            'ywid': '',
+          },
+          actionLabel: '获取审核人列表',
+        );
+        _ensureSuccess(map, '获取审核人列表');
+        return ClassroomParser.parseBorrowReviewers(map);
+      },
+      actionLabel: '获取审核人列表',
+    );
+  }
+
+  @override
+  Future<void> uploadBorrowAttachment({
+    required List<int> bytes,
+    required String filename,
+  }) {
+    return _withTokenRetry(
+      (token) async {
+        final formData = FormData.fromMap({
+          'file': MultipartFile.fromBytes(bytes, filename: filename),
+          'filename': filename,
+        });
+        final map = await _postJson(
+          '/jsjysq/upload',
+          token: token,
+          data: formData,
+          contentType: null,
+          actionLabel: '上传借教室附件',
+        );
+        _ensureSuccess(map, '上传借教室附件');
+      },
+      actionLabel: '上传借教室附件',
+    );
+  }
+
+  @override
+  Future<void> submitBorrowApplication(ClassroomBorrowRequest request) {
+    return _withTokenRetry(
+      (token) async {
+        final map = await _postJson(
+          '/teacher/saveborrowingClassrooms',
+          token: token,
+          data: request.toJson(),
+          actionLabel: '提交借教室申请',
+        );
+        _ensureSuccess(map, '提交借教室申请');
+      },
+      actionLabel: '提交借教室申请',
+    );
+  }
+
+  @override
+  Future<List<ClassroomBorrowRecord>> fetchBorrowRecords() {
+    return _withTokenRetry(
+      (token) async {
+        final map = await _postJson(
+          '/teacher/myBorrowingClassrooms',
+          token: token,
+          actionLabel: '获取借教室记录',
+        );
+        _ensureSuccess(map, '获取借教室记录');
+        return ClassroomParser.parseBorrowRecords(map);
+      },
+      actionLabel: '获取借教室记录',
+    );
+  }
+
+  @override
+  Future<void> revokeBorrowApplication({
+    required String shid,
+    required String jyid,
+  }) {
+    return _withTokenRetry(
+      (token) async {
+        final map = await _postJson(
+          '/examine/jsjy_cs',
+          token: token,
+          queryParameters: {
+            'shid': shid,
+            'jyid': jyid,
+          },
+          actionLabel: '撤销借教室申请',
+        );
+        _ensureSuccess(map, '撤销借教室申请');
+      },
+      actionLabel: '撤销借教室申请',
     );
   }
 }

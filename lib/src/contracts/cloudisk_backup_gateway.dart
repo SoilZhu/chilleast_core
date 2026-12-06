@@ -46,6 +46,12 @@ class CloudiskBackupNotFoundException extends CampusException {
 /// - **写回时必须完整保留 `settings` 与其它 `localData` 字段**，只改调用方
 ///   指定的那一个 —— 否则用户手机上的设置会被覆盖掉。
 abstract interface class CloudiskBackupGateway {
+  /// 仅查看云盘最新备份的仲裁元数据（不下载文件内容）。
+  ///
+  /// 用于前台恢复时的轻量更新检查与写入前的乐观冲突检测；云端没有任何备份时
+  /// 返回 `null`。
+  Future<CloudiskBackupArbitration?> peekLatestBackup();
+
   /// 拉取云端最新备份，按三分支仲裁决定用哪一轨（或合并两轨）。
   ///
   /// 云端没有任何备份时抛 [CloudiskBackupNotFoundException]（带可操作提示），
@@ -55,8 +61,10 @@ abstract interface class CloudiskBackupGateway {
   /// 把 [backup] 写回云盘根目录。
   ///
   /// [previousSlot] 保留在签名里（便于将来恢复 A/B 轮换），当前实现固定用 `b`。
+  /// [timestamp] 可选，用于在同一次双轨同步中固定相同的时间戳。
   Future<WrittenCloudiskBackup> writeBackup(
     Map<String, dynamic> backup, {
     String? previousSlot,
+    DateTime? timestamp,
   });
 }

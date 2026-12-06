@@ -499,4 +499,193 @@ void main() {
       expect(CloudiskBackupFormat.isSupported(null), isFalse);
     });
   });
+
+  group('CloudiskBackupRules.computeContentHash', () {
+    test('ignores volatile metadata and map key insertion order', () {
+      final a = <String, dynamic>{
+        'format': 'chilleast-modern',
+        'version': 1,
+        'exportedAt': '2026-12-07T00:00:00.000Z',
+        'appVersion': '1.1.2+16',
+        'settings': <String, dynamic>{
+          'b': 2,
+          'a': <String, dynamic>{'y': 1, 'x': 2},
+        },
+        'localData': <String, dynamic>{'courses': <dynamic>[]},
+      };
+      final b = <String, dynamic>{
+        'format': 'chilleast-backup',
+        'version': 1,
+        'exportedAt': '2026-12-08T08:00:00.000Z',
+        'appVersion': '1.1.3+17',
+        'localData': <String, dynamic>{'courses': <dynamic>[]},
+        'settings': <String, dynamic>{
+          'a': <String, dynamic>{'x': 2, 'y': 1},
+          'b': 2,
+        },
+      };
+      expect(
+        CloudiskBackupRules.computeContentHash(a),
+        CloudiskBackupRules.computeContentHash(b),
+      );
+    });
+
+    test('changes when payload changes', () {
+      final a = <String, dynamic>{
+        'settings': <String, dynamic>{'courseReminderMinutes': 15},
+      };
+      final b = <String, dynamic>{
+        'settings': <String, dynamic>{'courseReminderMinutes': 30},
+      };
+      expect(
+        CloudiskBackupRules.computeContentHash(a),
+        isNot(CloudiskBackupRules.computeContentHash(b)),
+      );
+    });
+  });
+
+  group('CloudiskBackupRules.threeWayMerge', () {
+    test('merges non-conflicting scalar and nested settings changes', () {
+      final base = <String, dynamic>{
+        'exportedAt': '2026-12-07T00:00:00.000Z',
+        'settings': <String, dynamic>{
+          'languageCode': 'zh',
+          'courseReminderMinutes': 15,
+          'appearance': <String, dynamic>{
+            'homeItems': <String>['a'],
+            'widgetItems': <String>['w1'],
+          },
+        },
+        'localData': <String, dynamic>{},
+      };
+      final local = <String, dynamic>{
+        'exportedAt': '2026-12-07T01:00:00.000Z',
+        'settings': <String, dynamic>{
+          'languageCode': 'en', // local 改了
+          'courseReminderMinutes': 15,
+          'appearance': <String, dynamic>{
+            'homeItems': <String>['a', 'b'], // local 改了
+            'widgetItems': <String>['w1'],
+          },
+        },
+        'localData': <String, dynamic>{},
+      };
+      final remote = <String, dynamic>{
+        'exportedAt': '2026-12-07T02:00:00.000Z',
+        'settings': <String, dynamic>{
+          'languageCode': 'zh',
+          'courseReminderMinutes': 30, // remote 改了
+          'appearance': <String, dynamic>{
+            'homeItems': <String>['a'],
+            'widgetItems': <String>['w1', 'w2'], // remote 改了
+          },
+        },
+        'localData': <String, dynamic>{},
+      };
+
+      final merged = CloudiskBackupRules.threeWayMerge(
+        base: base,
+        local: local,
+        remote: remote,
+        now: DateTime.utc(2026, 12, 7, 3),
+      );
+
+      final settings = merged['settings'] as Map<String, dynamic>;
+      expect(settings['languageCode'], 'en');
+      expect(settings['courseReminderMinutes'], 30);
+      final appearance = settings['appearance'] as Map<String, dynamic>;
+      expect(appearance['homeItems'], <String>['a', 'b']);
+      expect(appearance['widgetItems'], <String>['w1', 'w2']);
+    });
+
+    test('infers local deletion against base and emits tombstone without resurrecting', () {
+      final now = DateTime.utc(2026, 12, 7, 4);
+      final base = <String, dynamic>{
+        'exportedAt': '2026-12-07T00:00:00.000Z',
+        'settings': <String, dynamic>{},
+        'localData': <String, dynamic>{
+          'homeworkList': <dynamic>[
+            <String, dynamic>{'id': 'hw-1', 'title': 'A'},
+            <String, dynamic>{'id': 'hw-2', 'title': 'B'},
+          ],
+        },
+      };
+      final local = <String, dynamic>{
+        'exportedAt': '2026-12-07T01:00:00.000Z',
+        'settings': <String, dynamic>{},
+        'localData': <String, dynamic>{
+          // hw-2 被本地删除，同时新增 hw-3
+          'homeworkList': <dynamic>[
+            <String, dynamic>{'id': 'hw-1', 'title': 'A'},
+            <String, dynamic>{'id': 'hw-3', 'title': 'C'},
+          ],
+        },
+      };
+      final remote = <String, dynamic>{
+        'exportedAt': '2026-12-07T02:00:00.000Z',
+        'settings': <String, dynamic>{},
+        'localData': <String, dynamic>{
+          // 远端还留着 hw-2，且新增 hw-4
+          'homeworkList': <dynamic>[
+            <String, dynamic>{'id': 'hw-1', 'title': 'A'},
+            <String, dynamic>{'id': 'hw-2', 'title': 'B'},
+            <String, dynamic>{'id': 'hw-4', 'title': 'D'},
+          ],
+        },
+      };
+
+      final merged = CloudiskBackupRules.threeWayMerge(
+        base: base,
+        local: local,
+        remote: remote,
+        now: now,
+      );
+      final localData = merged['localData'] as Map<String, dynamic>;
+      final hwIds = (localData['homeworkList'] as List)
+          .map((e) => (e as Map)['id'])
+          .toSet();
+      expect(hwIds, <String>{'hw-1', 'hw-3', 'hw-4'});
+
+      final deleted =
+          (localData['deletedRecords'] as Map<String, dynamic>)['homeworkList']
+              as List;
+      expect(deleted.map((e) => (e as Map)['id']), contains('hw-2'));
+    });
+
+    test('falls back safely when hasBase is false (legacy upgrade with dirty local)', () {
+      final local = <String, dynamic>{
+        'settings': <String, dynamic>{'languageCode': 'en'},
+        'localData': <String, dynamic>{
+          'homeworkList': <dynamic>[
+            <String, dynamic>{'id': 'hw-local', 'title': 'L'},
+          ],
+        },
+      };
+      final remote = <String, dynamic>{
+        'settings': <String, dynamic>{
+          'languageCode': 'zh',
+          'courseReminderMinutes': 20,
+        },
+        'localData': <String, dynamic>{
+          'homeworkList': <dynamic>[
+            <String, dynamic>{'id': 'hw-remote', 'title': 'R'},
+          ],
+        },
+      };
+
+      final merged = CloudiskBackupRules.threeWayMerge(
+        base: const <String, dynamic>{},
+        local: local,
+        remote: remote,
+        hasBase: false,
+      );
+      final settings = merged['settings'] as Map<String, dynamic>;
+      expect(settings['languageCode'], 'en'); // 本地保留
+      expect(settings['courseReminderMinutes'], 20); // 远端补齐
+      final hwIds = ((merged['localData'] as Map)['homeworkList'] as List)
+          .map((e) => (e as Map)['id'])
+          .toSet();
+      expect(hwIds, <String>{'hw-local', 'hw-remote'});
+    });
+  });
 }

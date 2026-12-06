@@ -570,4 +570,40 @@ void main() {
       expect(rule.toJson()['enabled'], isTrue);
     });
   });
+
+  group('CloudiskBackupGatewayImpl.peekLatestBackup & shared timestamp', () {
+    test('peekLatestBackup returns arbitration without downloading any file',
+        () async {
+      final modern = 'chilleast-modern-20261014-120000.json';
+      final fake = _FakeCloudisk(
+        entries: <Map<String, dynamic>>[_entry(modern)],
+      );
+      final gateway = CloudiskBackupGatewayImpl(cloudisk: fake);
+
+      final arb = await gateway.peekLatestBackup();
+      expect(arb, isNotNull);
+      expect(arb!.branch, CloudiskBackupBranch.modern);
+      expect(arb.latestStamp, '20261014-120000');
+      expect(fake.calls.where((c) => c.startsWith('download')), isEmpty);
+    });
+
+    test('writeBackup uses caller-provided timestamp so dual tracks align',
+        () async {
+      final fake = _FakeCloudisk();
+      final gateway = CloudiskBackupGatewayImpl(cloudisk: fake);
+      final ts = DateTime.utc(2026, 12, 7, 4, 0, 5); // 北京时间 12:00:05
+
+      final modernRes = await gateway.writeBackup(
+        <String, dynamic>{'format': CloudiskBackupFormat.modern},
+        timestamp: ts,
+      );
+      final legacyRes = await gateway.writeBackup(
+        <String, dynamic>{'format': CloudiskBackupFormat.legacy},
+        timestamp: ts,
+      );
+
+      expect(modernRes.filename, 'chilleast-modern-20261207-120005.json');
+      expect(legacyRes.filename, 'chilleast-backup-b-20261207-120005.json');
+    });
+  });
 }

@@ -164,6 +164,10 @@ class CloudiskBackupArbitration {
   final String modernStamp;
   final String legacyStamp;
 
+  /// 双轨中最新的时间戳（用于轻量对比远端是否有更新）。
+  String get latestStamp =>
+      modernStamp.compareTo(legacyStamp) >= 0 ? modernStamp : legacyStamp;
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'branch': branch.wireName,
         'modern': modern?.name,

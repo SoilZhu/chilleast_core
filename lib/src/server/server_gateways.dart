@@ -105,76 +105,96 @@ class ServerCampusApi extends CampusApi {
     await super.logout(clearCredentials: clearCredentials);
   }
 
-  @override
-  late final TimetableGateway timetable = _ServerTimetableGateway(serverClient);
-
-  @override
-  late final ScoreGateway scores = _ServerScoreGateway(serverClient);
-
-  @override
-  late final ExamGateway exams = _ServerExamGateway(serverClient);
-
-  @override
-  late final ClassroomGateway classrooms =
+  late final TimetableGateway _timetable = _ServerTimetableGateway(serverClient);
+  late final ScoreGateway _scores = _ServerScoreGateway(serverClient);
+  late final ExamGateway _exams = _ServerExamGateway(serverClient);
+  late final ClassroomGateway _classrooms =
       _ServerClassroomGateway(serverClient);
-
-  @override
-  late final HomeworkGateway homework = _ServerHomeworkGateway(serverClient);
-
-  @override
-  late final NoticeGateway notices = _ServerNoticeGateway(serverClient);
-
-  @override
-  late final LibraryGateway library = _ServerLibraryGateway(serverClient);
-
-  @override
-  late final LibraryBookGateway libraryBooks =
+  late final HomeworkGateway _homework = _ServerHomeworkGateway(serverClient);
+  late final NoticeGateway _notices = _ServerNoticeGateway(serverClient);
+  late final LibraryGateway _library = _ServerLibraryGateway(serverClient);
+  late final LibraryBookGateway _libraryBooks =
       _ServerLibraryBookGateway(serverClient);
-
-  @override
-  late final CloudiskGateway cloudisk = _ServerCloudiskGateway(serverClient);
-
-  @override
-  late final CloudiskBackupGateway cloudiskBackup =
-      CloudiskBackupGatewayImpl(cloudisk: cloudisk);
-
-  @override
-  late final TimetableRulesGateway timetableRules = TimetableRulesGatewayImpl(
-    backup: cloudiskBackup,
-    cloudisk: cloudisk,
+  late final CloudiskGateway _cloudisk = _ServerCloudiskGateway(serverClient);
+  late final CloudiskBackupGateway _cloudiskBackup =
+      CloudiskBackupGatewayImpl(cloudisk: _cloudisk);
+  late final TimetableRulesGateway _timetableRules = TimetableRulesGatewayImpl(
+    backup: _cloudiskBackup,
+    cloudisk: _cloudisk,
   );
-
-  @override
-  late final CampusCardGateway campusCard =
+  late final CampusCardGateway _campusCard =
       _ServerCampusCardGateway(serverClient, keyValueStore);
-
-  @override
-  late final TransactionGateway transactions =
+  late final TransactionGateway _transactions =
       _ServerTransactionGateway(serverClient);
-
-  @override
-  late final DormitoryGateway dormitory =
+  late final DormitoryGateway _dormitory =
       _ServerDormitoryGateway(serverClient, keyValueStore);
-
-  @override
-  late final SunshineGateway sunshine = _ServerSunshineGateway(serverClient);
-
-  @override
-  late final RepairGateway repair = _ServerRepairGateway(
+  late final SunshineGateway _sunshine = _ServerSunshineGateway(serverClient);
+  late final RepairGateway _repair = _ServerRepairGateway(
     serverClient,
     getIdentity: () => sessionManager.identity,
   );
-
-  @override
-  late final LeaveGateway leave = _ServerLeaveGateway(serverClient);
-
-  @override
-  late final QuestionnaireGateway questionnaire =
+  late final LeaveGateway _leave = _ServerLeaveGateway(serverClient);
+  late final QuestionnaireGateway _questionnaire =
       _ServerQuestionnaireGateway(serverClient);
+  late final ElectricityGateway _electricity =
+      _ServerElectricityGateway(serverClient, keyValueStore);
 
   @override
-  late final ElectricityGateway electricity =
-      _ServerElectricityGateway(serverClient, keyValueStore);
+  TimetableGateway get timetable => _timetable;
+
+  @override
+  ScoreGateway get scores => _scores;
+
+  @override
+  ExamGateway get exams => _exams;
+
+  @override
+  ClassroomGateway get classrooms => _classrooms;
+
+  @override
+  HomeworkGateway get homework => _homework;
+
+  @override
+  NoticeGateway get notices => _notices;
+
+  @override
+  LibraryGateway get library => _library;
+
+  @override
+  LibraryBookGateway get libraryBooks => _libraryBooks;
+
+  @override
+  CloudiskGateway get cloudisk => _cloudisk;
+
+  @override
+  CloudiskBackupGateway get cloudiskBackup => _cloudiskBackup;
+
+  @override
+  TimetableRulesGateway get timetableRules => _timetableRules;
+
+  @override
+  CampusCardGateway get campusCard => _campusCard;
+
+  @override
+  TransactionGateway get transactions => _transactions;
+
+  @override
+  DormitoryGateway get dormitory => _dormitory;
+
+  @override
+  SunshineGateway get sunshine => _sunshine;
+
+  @override
+  RepairGateway get repair => _repair;
+
+  @override
+  LeaveGateway get leave => _leave;
+
+  @override
+  QuestionnaireGateway get questionnaire => _questionnaire;
+
+  @override
+  ElectricityGateway get electricity => _electricity;
 }
 
 Map<String, dynamic> _asMap(dynamic value) {

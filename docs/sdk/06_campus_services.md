@@ -15,7 +15,8 @@
 | 方法 | 签名 | 说明 |
 | --- | --- | --- |
 | `fetchStatistics` | `Future<SunshineStatistics> fetchStatistics()` | 获取平台总件数、办理中、已办结统计 |
-| `fetchLetters` | `Future<List<SunshineLetter>> fetchLetters()` | 获取公开信件/个人诉求列表 |
+| `fetchLetters` | `Future<List<SunshineLetter>> fetchLetters()` | 获取公开信件列表 |
+| `fetchMyTickets` | `Future<List<SunshineTicketDetail>> fetchMyTickets()` | 获取当前用户提交的个人工单列表（直接包含完整正文与处理备注） |
 | `fetchTicketDetail` | `Future<SunshineTicketDetail> fetchTicketDetail(String id)` | 获取指定工单 `id` 的详细信息与处理备注 |
 | `fetchForm` | `Future<SunshineFormData> fetchForm()` | 获取提交诉求所需的当前用户身份（`identity`）与受理部门列表（`departments`） |
 | `submit` | `Future<String> submit({required SunshineIdentity identity, required SunshineDepartment department, required String type, required String title, required String content, required String phone, required String email, required String finishTime})` | 提交新诉求，返回工单号/结果标识 |
@@ -30,6 +31,11 @@ final letters = await api.sunshine.fetchLetters();
 if (letters.isNotEmpty) {
   final detail = await api.sunshine.fetchTicketDetail(letters.first.id);
   print('受理部门: ${detail.handlingDepartment}, 备注: ${detail.remark}');
+}
+
+final myTickets = await api.sunshine.fetchMyTickets();
+for (final ticket in myTickets) {
+  print('${ticket.title} [${ticket.statusLabel}] -> ${ticket.remark}');
 }
 
 final form = await api.sunshine.fetchForm();

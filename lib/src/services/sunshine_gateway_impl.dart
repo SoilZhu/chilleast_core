@@ -121,6 +121,69 @@ class SunshineGatewayImpl implements SunshineGateway {
     return _rows(response).map(SunshineLetter.fromJson).toList();
   }
 
+  Future<Map<String, dynamic>?> _tryFetchCompletedLettersObject({
+    required int pageIndex,
+    required int pageSize,
+  }) async {
+    final response = await _dio.post<dynamic>(
+      '$_baseUrl/AJAX/form.ashx',
+      queryParameters: {
+        'AFlag': 'SuggestList',
+        'pageSize': pageSize.toString(),
+        'pageIndex': pageIndex.toString(),
+      },
+      options: _optionsWithReferer('$_baseUrl/listsuggest.aspx').copyWith(
+        followRedirects: false,
+        validateStatus: (status) => status != null && status < 500,
+      ),
+    );
+    if (response.statusCode != 200) return null;
+    try {
+      final data = response.data is String
+          ? jsonDecode(response.data as String)
+          : response.data;
+      if (data is Map<String, dynamic>) return data;
+      if (data is Map) return Map<String, dynamic>.from(data);
+    } catch (_) {}
+    return null;
+  }
+
+  @override
+  Future<SunshineLetterPage> fetchCompletedLetters({
+    int pageIndex = 1,
+    int pageSize = 20,
+  }) async {
+    RangeError.checkValueInInterval(pageIndex, 1, 1000000, 'pageIndex');
+    RangeError.checkValueInInterval(pageSize, 1, 1000, 'pageSize');
+
+    var payload = await _tryFetchCompletedLettersObject(
+      pageIndex: pageIndex,
+      pageSize: pageSize,
+    );
+    if (payload == null) {
+      await _sessionCoordinator.ensureSession();
+      payload = await _tryFetchCompletedLettersObject(
+        pageIndex: pageIndex,
+        pageSize: pageSize,
+      );
+    }
+    if (payload == null && _reauthenticate != null) {
+      await _sessionCoordinator.ensureSession(force: true);
+      payload = await _tryFetchCompletedLettersObject(
+        pageIndex: pageIndex,
+        pageSize: pageSize,
+      );
+    }
+    if (payload == null) {
+      throw const SessionExpiredException('阳光服务登录已失效，请返回个人中心重新登录后重试');
+    }
+    return SunshineLetterPage.fromJson(
+      payload,
+      pageIndex: pageIndex,
+      pageSize: pageSize,
+    );
+  }
+
   @override
   Future<List<SunshineTicketDetail>> fetchMyTickets() async {
     final identity = await _requireIdentity();

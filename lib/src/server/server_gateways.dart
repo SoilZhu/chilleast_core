@@ -1187,6 +1187,27 @@ class _ServerSunshineGateway implements SunshineGateway {
   }
 
   @override
+  Future<SunshineLetterPage> fetchCompletedLetters({
+    int pageIndex = 1,
+    int pageSize = 20,
+  }) async {
+    final data = _asMap(
+      await _client.get<dynamic>(
+        '/api/campus/sunshine/completed-letters',
+        queryParameters: <String, dynamic>{
+          'pageIndex': pageIndex,
+          'pageSize': pageSize,
+        },
+      ),
+    );
+    return SunshineLetterPage.fromJson(
+      data,
+      pageIndex: pageIndex,
+      pageSize: pageSize,
+    );
+  }
+
+  @override
   Future<List<SunshineTicketDetail>> fetchMyTickets() async {
     final data = await _client.get<dynamic>('/api/campus/sunshine/my-tickets');
     final list = data is Map

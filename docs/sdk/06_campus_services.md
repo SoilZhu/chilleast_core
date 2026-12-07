@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | `fetchStatistics` | `Future<SunshineStatistics> fetchStatistics()` | 获取平台总件数、办理中、已办结统计 |
 | `fetchLetters` | `Future<List<SunshineLetter>> fetchLetters()` | 获取公开信件列表 |
+| `fetchCompletedLetters` | `Future<SunshineLetterPage> fetchCompletedLetters({int pageIndex = 1, int pageSize = 20})` | 分页获取已办结公开信件列表（需登录态） |
 | `fetchMyTickets` | `Future<List<SunshineTicketDetail>> fetchMyTickets()` | 获取当前用户提交的个人工单列表（直接包含完整正文与处理备注） |
 | `fetchTicketDetail` | `Future<SunshineTicketDetail> fetchTicketDetail(String id)` | 获取指定工单 `id` 的详细信息与处理备注 |
 | `fetchForm` | `Future<SunshineFormData> fetchForm()` | 获取提交诉求所需的当前用户身份（`identity`）与受理部门列表（`departments`） |
@@ -32,6 +33,9 @@ if (letters.isNotEmpty) {
   final detail = await api.sunshine.fetchTicketDetail(letters.first.id);
   print('受理部门: ${detail.handlingDepartment}, 备注: ${detail.remark}');
 }
+
+final completedPage = await api.sunshine.fetchCompletedLetters(pageIndex: 1, pageSize: 20);
+print('已办结总数: ${completedPage.total}, 是否有下一页: ${completedPage.hasMore}');
 
 final myTickets = await api.sunshine.fetchMyTickets();
 for (final ticket in myTickets) {

@@ -234,5 +234,56 @@ void main() {
       final tickets = await gateway.fetchMyTickets();
       expect(tickets, isEmpty);
     });
+
+    test('fetchCompletedLetters retries auth on 302 and parses paginated page',
+        () async {
+      var listCalls = 0;
+      var ssoCalls = 0;
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        final uri = options.uri;
+        if (uri.host == 'sso.hunau.edu.cn') {
+          ssoCalls++;
+          return ResponseBody.fromString('ok', 200);
+        }
+        if (uri.path == '/AJAX/form.ashx' &&
+            uri.queryParameters['AFlag'] == 'SuggestList') {
+          listCalls++;
+          expect(uri.queryParameters['pageIndex'], '2');
+          expect(uri.queryParameters['pageSize'], '20');
+          expect(options.headers['Referer'], endsWith('/listsuggest.aspx'));
+          if (listCalls == 1) {
+            return ResponseBody.fromString('', 302);
+          }
+          return _gbkBody(jsonEncode({
+            'total': 45,
+            'rows': [
+              {
+                'Row': '21',
+                'ID': '12795',
+                'Status': '2',
+                'AddTime': '2026/11/10 0:00:00',
+                'CirDepName': '后勤保障中心',
+                'Title': '单车雨棚建议',
+                'bTypeName': '建议',
+              },
+            ],
+          }));
+        }
+        return _gbkBody('not found', statusCode: 404);
+      });
+
+      final gateway = SunshineGatewayImpl(dio: dio);
+      final page = await gateway.fetchCompletedLetters(pageIndex: 2, pageSize: 20);
+      expect(ssoCalls, 1);
+      expect(listCalls, 2);
+      expect(page.total, 45);
+      expect(page.pageIndex, 2);
+      expect(page.pageSize, 20);
+      expect(page.hasMore, isTrue);
+      expect(page.items, hasLength(1));
+      expect(page.items.first.id, '12795');
+      expect(page.items.first.statusLabel, '已办结');
+    });
   });
 }

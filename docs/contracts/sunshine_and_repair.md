@@ -12,7 +12,8 @@
 ### Endpoints
 1. `GET /api/campus/sunshine/departments` — Fetches identity + available departments (`fetchForm()`).
 2. `GET /api/campus/sunshine/letters` — Fetches ticket statistics & letter list (`fetchStatistics()`, `fetchLetters()`).
-3. `GET /api/campus/sunshine/my-tickets` — Fetches the current user's submitted tickets (`fetchMyTickets()`, returns `SunshineTicketDetail[]`).
+3. `GET /api/campus/sunshine/completed-letters?pageIndex=1&pageSize=20` — Fetches paginated completed public letters (`fetchCompletedLetters()`, returns `SunshineLetterPage`).
+4. `GET /api/campus/sunshine/my-tickets` — Fetches the current user's submitted tickets (`fetchMyTickets()`, returns `SunshineTicketDetail[]`).
 4. `GET /api/campus/sunshine/detail?id=<id>` — Fetches `SunshineTicketDetail`.
 5. `POST /api/campus/sunshine/submit` — Submits a new appeal (does **not** auto-retry writes).
    - **Body**: `{ identity, department, type, title, content, phone, email, finishTime }`

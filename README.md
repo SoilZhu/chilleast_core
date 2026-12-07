@@ -67,7 +67,7 @@ Future<void> main() async {
 
 ```bash
 dart pub get
-dart analyze
+dart analyze --fatal-infos
 dart test
 ```
 
@@ -81,3 +81,10 @@ dart test
 
 - 总览索引：[docs/ts_server_contract.md](docs/ts_server_contract.md)
 - 分域契约：[docs/contracts/](docs/contracts/)
+
+---
+
+## 开源协议与商标声明
+
+- **源代码协议**：采用 [MIT License](LICENSE) 开源。
+- **商标与名称限制**：MIT 协议仅授权源代码本身，**不授予**使用 **ChillEast**、**自在东湖** 等项目名称、Logo、标识或相关域名的权利。详见 [TRADEMARK.md](TRADEMARK.md)。

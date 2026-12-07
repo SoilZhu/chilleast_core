@@ -88,6 +88,31 @@ void main() {
             return _gbkBody(
                 jsonEncode({'TCount': 100, 'ZCount': 10, 'YCount': 90}));
           }
+          if (uri.queryParameters['AFlag'] == 'MySuggestion') {
+            final body = options.data;
+            expect(body, isA<Map>());
+            expect((body as Map)['cardcode'], '20230001');
+            expect(options.headers['Referer'], endsWith('/mysuggest.aspx'));
+            return _gbkBody(jsonEncode({
+              'total': 1,
+              'rows': [
+                {
+                  'ID': '12793',
+                  'CardCode': '20230001',
+                  'Title': '数字化通知平台建议',
+                  'LinkName': '张三',
+                  'DepName': '校领导',
+                  'CirDepName': '信息与网络中心',
+                  'JieTime': '2026-11-17',
+                  'WanTime': '2026-11-17',
+                  'Status': '2',
+                  'Content': '建议统一发布通知',
+                  'Remark': '感谢您的宝贵建议',
+                  'bTypeName': '建议',
+                },
+              ],
+            }));
+          }
           return _gbkBody(jsonEncode({
             'rows': [
               {
@@ -159,6 +184,16 @@ void main() {
       expect(detail.submitter, '欧阳');
       expect(detail.isCompleted, isTrue);
 
+      final myTickets = await gateway.fetchMyTickets();
+      expect(myTickets, hasLength(1));
+      expect(myTickets.first.id, '12793');
+      expect(myTickets.first.title, '数字化通知平台建议');
+      expect(myTickets.first.submitter, '张');
+      expect(myTickets.first.handlingDepartment, '信息与网络中心');
+      expect(myTickets.first.content, '建议统一发布通知');
+      expect(myTickets.first.remark, '感谢您的宝贵建议');
+      expect(myTickets.first.isCompleted, isTrue);
+
       final form = await gateway.fetchForm();
       expect(form.identity.cardCode, '20230001');
       expect(form.departments, hasLength(1));
@@ -175,6 +210,29 @@ void main() {
       );
       expect(result, '1');
       expect(lastSubmitBody, contains('CardCode=20230001'));
+    });
+
+    test('fetchMyTickets returns empty list when upstream rows is empty',
+        () async {
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        final uri = options.uri;
+        if (uri.path == '/form.aspx') {
+          return _gbkBody('''
+            <input id="h_CardCode" value="20230002" />
+            <input id="UserName" value="李四" />
+          ''');
+        }
+        if (uri.path == '/AJAX/index.ashx' &&
+            uri.queryParameters['AFlag'] == 'MySuggestion') {
+          return _gbkBody(jsonEncode({'total': 0, 'rows': []}));
+        }
+        return _gbkBody('not found', statusCode: 404);
+      });
+
+      final gateway = SunshineGatewayImpl(dio: dio);
+      final tickets = await gateway.fetchMyTickets();
+      expect(tickets, isEmpty);
     });
   });
 }

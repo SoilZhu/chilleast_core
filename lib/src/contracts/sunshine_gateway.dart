@@ -8,6 +8,9 @@ abstract interface class SunshineGateway {
   /// Fetches the public/user letter list.
   Future<List<SunshineLetter>> fetchLetters();
 
+  /// Fetches the current user's submitted tickets with full details.
+  Future<List<SunshineTicketDetail>> fetchMyTickets();
+
   /// Fetches detailed information for a specific ticket [id].
   Future<SunshineTicketDetail> fetchTicketDetail(String id);
 

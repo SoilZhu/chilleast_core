@@ -1187,6 +1187,15 @@ class _ServerSunshineGateway implements SunshineGateway {
   }
 
   @override
+  Future<List<SunshineTicketDetail>> fetchMyTickets() async {
+    final data = await _client.get<dynamic>('/api/campus/sunshine/my-tickets');
+    final list = data is Map
+        ? (data['tickets'] ?? data['letters'] ?? data['rows'])
+        : data;
+    return _asMapList(list).map(SunshineTicketDetail.fromJson).toList();
+  }
+
+  @override
   Future<SunshineTicketDetail> fetchTicketDetail(String id) async {
     final data = _asMap(
       await _client.get<dynamic>(

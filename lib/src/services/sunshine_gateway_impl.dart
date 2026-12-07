@@ -94,6 +94,13 @@ class SunshineGatewayImpl implements SunshineGateway {
         .toList();
   }
 
+  Options _optionsWithReferer(String referer) => _options.copyWith(
+        headers: {
+          ...?_options.headers,
+          'Referer': referer,
+        },
+      );
+
   @override
   Future<SunshineStatistics> fetchStatistics() async {
     final response = await _dio.post<dynamic>(
@@ -112,6 +119,18 @@ class SunshineGatewayImpl implements SunshineGateway {
       options: _options,
     );
     return _rows(response).map(SunshineLetter.fromJson).toList();
+  }
+
+  @override
+  Future<List<SunshineTicketDetail>> fetchMyTickets() async {
+    final identity = await _requireIdentity();
+    final response = await _dio.post<dynamic>(
+      '$_baseUrl/AJAX/index.ashx',
+      queryParameters: {'AFlag': 'MySuggestion'},
+      data: {'cardcode': identity.cardCode},
+      options: _optionsWithReferer('$_baseUrl/mysuggest.aspx'),
+    );
+    return _rows(response).map(SunshineTicketDetail.fromJson).toList();
   }
 
   @override
@@ -190,8 +209,7 @@ class SunshineGatewayImpl implements SunshineGateway {
     }
   }
 
-  @override
-  Future<SunshineFormData> fetchForm() async {
+  Future<SunshineIdentity> _requireIdentity() async {
     var identity = await _fetchIdentity();
     if (identity == null) {
       await _sessionCoordinator.ensureSession();
@@ -204,6 +222,12 @@ class SunshineGatewayImpl implements SunshineGateway {
     if (identity == null) {
       throw const SessionExpiredException('阳光服务登录已失效，请返回个人中心重新登录后重试');
     }
+    return identity;
+  }
+
+  @override
+  Future<SunshineFormData> fetchForm() async {
+    final identity = await _requireIdentity();
 
     final response = await _dio.post<dynamic>(
       '$_baseUrl/AJAX/form.ashx',

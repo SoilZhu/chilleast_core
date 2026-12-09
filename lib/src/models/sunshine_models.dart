@@ -1,6 +1,8 @@
 import 'package:html/parser.dart' as html;
 import 'package:meta/meta.dart';
 
+import '../contracts/campus_exception.dart';
+
 @immutable
 class SunshineStatistics {
   final String total;
@@ -70,6 +72,56 @@ class SunshineLetter {
         '0' || '1' => '办理中',
         '2' => '已办结',
         _ => '状态未知',
+      };
+}
+
+@immutable
+class SunshineLetterPage {
+  final int total;
+  final int pageIndex;
+  final int pageSize;
+  final List<SunshineLetter> items;
+
+  const SunshineLetterPage({
+    required this.total,
+    required this.pageIndex,
+    required this.pageSize,
+    required this.items,
+  });
+
+  bool get hasMore => pageIndex * pageSize < total;
+
+  factory SunshineLetterPage.fromJson(
+    Map<String, dynamic> json, {
+    int pageIndex = 1,
+    int pageSize = 20,
+  }) {
+    final rawList = json['items'] ?? json['rows'];
+    if (rawList is! List || rawList.any((row) => row is! Map)) {
+      throw const UpstreamChangedException('阳光服务返回的数据格式异常');
+    }
+    final items = rawList
+        .whereType<Map>()
+        .map((e) => SunshineLetter.fromJson(Map<String, dynamic>.from(e)))
+        .toList();
+    final parsedTotal = int.tryParse((json['total'] ?? '').toString());
+    final parsedPageIndex =
+        int.tryParse((json['pageIndex'] ?? '').toString()) ?? pageIndex;
+    final parsedPageSize =
+        int.tryParse((json['pageSize'] ?? '').toString()) ?? pageSize;
+    return SunshineLetterPage(
+      total: parsedTotal ?? items.length,
+      pageIndex: parsedPageIndex,
+      pageSize: parsedPageSize,
+      items: items,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'total': total,
+        'pageIndex': pageIndex,
+        'pageSize': pageSize,
+        'items': items.map((e) => e.toJson()).toList(),
       };
 }
 

@@ -2,11 +2,9 @@
 
 [自在东湖](https://github.com/SoilZhu/ChillEast) 的核心业务与协议层 SDK。
 
-`chilleast_core` 将湖南农业大学各校园系统解析逻辑从 Flutter 客户端中剥离。
-
 ---
 
-## 模块概览
+## 模块
 
 | 模块 | 路径 | 说明 |
 | --- | --- | --- |
@@ -75,7 +73,9 @@ dart test
 
 ---
 
-## 接口契约
+## 接口契约与 SDK 文档
+
+- **Dart SDK 开发文档**：[docs/sdk/README.md](docs/sdk/README.md)
 
 面向外部服务端的 REST 接口规范：
 

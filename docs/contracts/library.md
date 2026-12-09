@@ -92,3 +92,37 @@ interface LibraryBookSearchResult {
 Fetches detailed bibliographic metadata and physical holdings.
 - **Query Params**: `detailParam` (required `string`)
 - **Response (`200 OK`)**: `LibraryBookDetail` (catalog metadata + `holdings[]` with barcode, location, status).
+
+---
+
+## Seat Reservation History Endpoint
+
+### 14. `GET /api/library/reserve-history`
+Fetches a cursor-paginated page of seat reservation history (backing Chaoxing `/data/apps/seat/reservelist`).
+- **Query Params**:
+  - `indexId` (optional `number`, default `0`; pass the previous page's last `id` for next page)
+  - `pageSize` (optional `number`, default `20`)
+  - `type` (optional `number`, default `-1`)
+- **Response (`200 OK`)**:
+```ts
+interface LibraryReserveHistoryPage {
+  reserveList: Array<{
+    id: number;
+    roomId: number;
+    deptId: number;
+    seatNum: string;
+    startTime: number;
+    endTime: number;
+    signInTime?: number | null;
+    signBackTime?: number | null;
+    learnDuration: number; // milliseconds
+    status: number; // 2=signedOut, 7=completed/expired
+    firstLevelName: string;
+    secondLevelName: string;
+    thirdLevelName: string;
+    today: string;
+    type: number;
+  }>;
+  exitNextPage: boolean;
+}
+```

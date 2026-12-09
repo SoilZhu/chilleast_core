@@ -5,9 +5,10 @@ import 'package:intl/intl.dart';
 enum ReserveStatus {
   reserved, // 0: 待签到 / 预约中
   inUse, // 1: 使用中 / 已签到
+  signedOut, // 2: 已签退 / 履约完成
   temporarilyAway, // 3: 暂离
   flexibleSign, // 5: 弹性签到
-  completed, // 7: 已完成 / 结束
+  completed, // 7: 已结束 / 超时未签到
   cancelled, // 已取消
   unknown;
 
@@ -17,6 +18,8 @@ enum ReserveStatus {
         return ReserveStatus.reserved;
       case 1:
         return ReserveStatus.inUse;
+      case 2:
+        return ReserveStatus.signedOut;
       case 3:
         return ReserveStatus.temporarilyAway;
       case 5:
@@ -34,6 +37,8 @@ enum ReserveStatus {
         return '待签到';
       case ReserveStatus.inUse:
         return '使用中';
+      case ReserveStatus.signedOut:
+        return '已签退';
       case ReserveStatus.temporarilyAway:
         return '暂离中';
       case ReserveStatus.flexibleSign:
@@ -55,6 +60,7 @@ enum ReserveStatus {
       case ReserveStatus.flexibleSign:
         return true;
       case ReserveStatus.reserved:
+      case ReserveStatus.signedOut:
       case ReserveStatus.completed:
       case ReserveStatus.cancelled:
       case ReserveStatus.unknown:
@@ -96,12 +102,16 @@ class LibraryReserveModel {
     required this.endTime,
     this.expireTime,
     this.insertTime,
+    this.signInTime,
+    this.signBackTime,
     required this.status,
     required this.firstLevelName,
     required this.secondLevelName,
     required this.thirdLevelName,
     required this.today,
     this.duration,
+    this.learnDurationMs = 0,
+    this.type = -1,
     this.uname,
     this.uid,
   });
@@ -114,16 +124,26 @@ class LibraryReserveModel {
   final DateTime endTime;
   final DateTime? expireTime;
   final DateTime? insertTime;
+  final DateTime? signInTime;
+  final DateTime? signBackTime;
   final int status;
   final String firstLevelName;
   final String secondLevelName;
   final String thirdLevelName;
   final String today;
   final String? duration;
+  final int learnDurationMs;
+  final int type;
   final String? uname;
   final int? uid;
 
   ReserveStatus get reserveStatus => ReserveStatus.fromInt(status);
+
+  Duration get learnDuration => Duration(milliseconds: learnDurationMs);
+
+  double get learnHours => learnDurationMs / 3600000.0;
+
+  bool get hasLearned => learnDurationMs > 0 || signInTime != null;
 
   String get fullRoomName => [firstLevelName, secondLevelName, thirdLevelName]
       .where((s) => s.isNotEmpty)
@@ -139,12 +159,16 @@ class LibraryReserveModel {
       endTime: _parseEpochMs(json['endTime']),
       expireTime: _parseNullableEpochMs(json['expireTime']),
       insertTime: _parseNullableEpochMs(json['inserttime']),
+      signInTime: _parseNullableEpochMs(json['signInTime']),
+      signBackTime: _parseNullableEpochMs(json['signBackTime']),
       status: _parseInt(json['status']),
       firstLevelName: json['firstLevelName']?.toString() ?? '',
       secondLevelName: json['secondLevelName']?.toString() ?? '',
       thirdLevelName: json['thirdLevelName']?.toString() ?? '',
       today: json['today']?.toString() ?? '',
       duration: json['duration']?.toString(),
+      learnDurationMs: _parseInt(json['learnDuration']),
+      type: _parseInt(json['type'], -1),
       uname: json['uname']?.toString(),
       uid: _parseNullableInt(json['uid']),
     );
@@ -159,15 +183,84 @@ class LibraryReserveModel {
         'endTime': endTime.millisecondsSinceEpoch,
         'expireTime': expireTime?.millisecondsSinceEpoch,
         'inserttime': insertTime?.millisecondsSinceEpoch,
+        'signInTime': signInTime?.millisecondsSinceEpoch,
+        'signBackTime': signBackTime?.millisecondsSinceEpoch,
         'status': status,
         'firstLevelName': firstLevelName,
         'secondLevelName': secondLevelName,
         'thirdLevelName': thirdLevelName,
         'today': today,
         'duration': duration,
+        'learnDuration': learnDurationMs,
+        'type': type,
         'uname': uname,
         'uid': uid,
       };
+}
+
+/// Paginated response from `reservelist` seat reservation history API.
+class LibraryReserveHistoryPage {
+  const LibraryReserveHistoryPage({
+    required this.records,
+    required this.hasNextPage,
+  });
+
+  final List<LibraryReserveModel> records;
+  final bool hasNextPage;
+
+  int? get nextIndexId => records.isEmpty ? null : records.last.id;
+
+  factory LibraryReserveHistoryPage.fromJson(Map<String, dynamic> json) {
+    final rawList = json['reserveList'] as List<dynamic>? ?? const [];
+    final records = rawList
+        .whereType<Map>()
+        .map((e) => LibraryReserveModel.fromJson(e.cast<String, dynamic>()))
+        .toList();
+    return LibraryReserveHistoryPage(
+      records: records,
+      hasNextPage: json['exitNextPage'] == true,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'reserveList': records.map((e) => e.toJson()).toList(),
+        'exitNextPage': hasNextPage,
+      };
+
+  /// Cursor-paginates [fetchPage] starting from `indexId = 0`, deduplicating
+  /// by `id` and stopping early when records precede [since].
+  static Future<List<LibraryReserveModel>> collectAll({
+    required Future<LibraryReserveHistoryPage> Function(int indexId) fetchPage,
+    DateTime? since,
+    int maxPages = 50,
+  }) async {
+    final results = <LibraryReserveModel>[];
+    final seenIds = <int>{};
+    var indexId = 0;
+
+    for (var pageNum = 0; pageNum < maxPages; pageNum++) {
+      final page = await fetchPage(indexId);
+      if (page.records.isEmpty) break;
+
+      var reachedCutoff = false;
+      for (final record in page.records) {
+        if (since != null && record.startTime.isBefore(since)) {
+          reachedCutoff = true;
+          continue;
+        }
+        if (seenIds.add(record.id)) {
+          results.add(record);
+        }
+      }
+
+      if (reachedCutoff || !page.hasNextPage) break;
+      final nextId = page.nextIndexId;
+      if (nextId == null || nextId == indexId) break;
+      indexId = nextId;
+    }
+
+    return results;
+  }
 }
 
 /// Library reading room model.

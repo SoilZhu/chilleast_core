@@ -682,6 +682,43 @@ class _ServerLibraryGateway implements LibraryGateway {
     );
     return true;
   }
+
+  @override
+  Future<LibraryReserveHistoryPage> fetchReserveHistoryPage({
+    int indexId = 0,
+    int pageSize = 20,
+    int type = -1,
+  }) async {
+    final data = _asMap(
+      await _client.get<dynamic>(
+        '/api/library/reserve-history',
+        queryParameters: <String, dynamic>{
+          'indexId': indexId,
+          'pageSize': pageSize,
+          'type': type,
+        },
+      ),
+    );
+    return LibraryReserveHistoryPage.fromJson(data);
+  }
+
+  @override
+  Future<List<LibraryReserveModel>> fetchReserveHistory({
+    DateTime? since,
+    int pageSize = 20,
+    int type = -1,
+    int maxPages = 50,
+  }) {
+    return LibraryReserveHistoryPage.collectAll(
+      fetchPage: (indexId) => fetchReserveHistoryPage(
+        indexId: indexId,
+        pageSize: pageSize,
+        type: type,
+      ),
+      since: since,
+      maxPages: maxPages,
+    );
+  }
 }
 
 class _ServerLibraryBookGateway implements LibraryBookGateway {

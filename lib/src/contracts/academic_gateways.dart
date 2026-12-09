@@ -177,6 +177,22 @@ abstract interface class LibraryGateway {
 
   /// Signs back (releases) a seated reservation.
   Future<bool> signBackSeat(LibraryReserveModel reserve, {String? objectId});
+
+  /// Fetches a single cursor-paginated page of seat reservation history.
+  Future<LibraryReserveHistoryPage> fetchReserveHistoryPage({
+    int indexId = 0,
+    int pageSize = 20,
+    int type = -1,
+  });
+
+  /// Fetches seat reservation history across pages, stopping early once
+  /// records are older than [since] (when provided).
+  Future<List<LibraryReserveModel>> fetchReserveHistory({
+    DateTime? since,
+    int pageSize = 20,
+    int type = -1,
+    int maxPages = 50,
+  });
 }
 
 /// Pure-Dart gateway interface for HUNAU OPAC book search and holdings.

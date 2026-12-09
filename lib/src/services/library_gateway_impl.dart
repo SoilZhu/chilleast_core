@@ -760,4 +760,72 @@ class LibraryGatewayImpl implements LibraryGateway {
       );
     }
   }
+
+  @override
+  Future<LibraryReserveHistoryPage> fetchReserveHistoryPage({
+    int indexId = 0,
+    int pageSize = 20,
+    int type = -1,
+  }) async {
+    await ensureSession();
+    try {
+      final response = await _dio.get<dynamic>(
+        '$_officeBase/data/apps/seat/reservelist',
+        queryParameters: <String, dynamic>{
+          'indexId': indexId,
+          'pageSize': pageSize,
+          'type': type,
+          'fidEnc': _deptIdEnc,
+          'showQrCode': 0,
+        },
+        options: Options(
+          headers: {
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+            'Origin': _officeBase,
+            'Referer':
+                '$_officeBase/front/third/apps/seat/index?fidEnc=$_deptIdEnc',
+            'X-Requested-With': 'XMLHttpRequest',
+            'User-Agent': _mobileUserAgent,
+          },
+        ),
+      );
+
+      if (response.statusCode != 200) {
+        throw NetworkFailureException(
+          '获取预约记录失败: HTTP ${response.statusCode}',
+          response.statusCode?.toString(),
+        );
+      }
+
+      final jsonMap =
+          LibraryParser.parseResponseMap(response.data, '获取图书馆预约记录失败');
+      final data = _asStringMap(jsonMap['data']);
+      return LibraryReserveHistoryPage.fromJson(data);
+    } on DioException catch (e, st) {
+      throw NetworkFailureException(
+        '获取预约记录失败: ${e.message}',
+        e.response?.statusCode?.toString(),
+        e,
+        st,
+      );
+    }
+  }
+
+  @override
+  Future<List<LibraryReserveModel>> fetchReserveHistory({
+    DateTime? since,
+    int pageSize = 20,
+    int type = -1,
+    int maxPages = 50,
+  }) {
+    return LibraryReserveHistoryPage.collectAll(
+      fetchPage: (indexId) => fetchReserveHistoryPage(
+        indexId: indexId,
+        pageSize: pageSize,
+        type: type,
+      ),
+      since: since,
+      maxPages: maxPages,
+    );
+  }
 }

@@ -1,0 +1,8 @@
+{
+  "success": true,
+  "resultData": {
+    "returncode": "FAIL",
+    "cmdrecno": "-1",
+    "returnmsg": "采集服务未启动"
+  }
+}

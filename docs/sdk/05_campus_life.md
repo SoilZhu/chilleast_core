@@ -1,6 +1,6 @@
 # 05. 校园生活（Campus Life）
 
-本章涵盖校园卡与充值（`CampusCardGateway`）、消费流水（`TransactionGateway`）、宿舍信息（`DormitoryGateway`）以及电费查询与充值（`ElectricityGateway` / `MockElectricityGateway`）。
+本章涵盖校园卡与充值（`CampusCardGateway`）、消费流水（`TransactionGateway`）、宿舍信息（`DormitoryGateway`）、电费查询与充值（`ElectricityGateway` / `MockElectricityGateway`）以及宿舍热水（`HotWaterGateway`）。
 
 ---
 
@@ -195,4 +195,30 @@ print('电费充值结果: $ok');
 ```dart
 final mockElec = MockElectricityGateway(keyValueStore: InMemoryKeyValueStore());
 final areas = await mockElec.getAreas();
+```
+
+---
+
+## 5. 宿舍热水：`HotWaterGateway` (`api.hotWater`)
+
+基于 `fin-serv.hunau.edu.cn`，复用 `ElectricitySessionDelegate` 维护的 `openid`（纯网络接口，本地历史设备与记录缓存由客户端自行管理）。
+
+| 方法 | 签名 | 说明 |
+| --- | --- | --- |
+| `start` | `Future<HotWaterValveResult> start(String poscode)` | 输入 6 位设备号开阀；失败时抛出 `HotWaterValveException`（区分 `busy` / `offline` / `unknown`） |
+| `stop` | `Future<void> stop(String poscode)` | 结束用水并结算 |
+| `getRecords` | `Future<List<HotWaterRecord>> getRecords()` | 获取热水消费记录（按上游返回顺序，最新在前） |
+
+```dart
+try {
+  final valve = await api.hotWater.start('123456');
+  print('已开阀: ${valve.posname} (${valve.poscode})');
+  await api.hotWater.stop(valve.poscode);
+  final records = await api.hotWater.getRecords();
+  for (final r in records) {
+    print('${r.beginTime} | ${r.poscode} | ${r.duration} | ¥${r.amount}');
+  }
+} on HotWaterValveException catch (e) {
+  print('开阀失败(${e.type.name}): ${e.message}');
+}
 ```

@@ -13,6 +13,7 @@ import '../contracts/cloudisk_gateway.dart';
 import '../contracts/dormitory_gateway.dart';
 import '../contracts/electricity_gateway.dart';
 import '../contracts/host_ports.dart';
+import '../contracts/hot_water_gateway.dart';
 import '../contracts/leave_gateway.dart';
 import '../contracts/questionnaire_gateway.dart';
 import '../contracts/repair_gateway.dart';
@@ -27,6 +28,7 @@ import '../services/dormitory_gateway_impl.dart';
 import '../services/electricity_gateway_impl.dart';
 import '../services/exam_gateway_impl.dart';
 import '../services/homework_gateway_impl.dart';
+import '../services/hot_water_gateway_impl.dart';
 import '../services/leave_gateway_impl.dart';
 import '../services/library_book_gateway_impl.dart';
 import '../services/library_gateway_impl.dart';
@@ -244,6 +246,12 @@ class CampusApi {
     dio: sessionDio.dio,
     sessionDelegate: electricitySessionDelegate,
     keyValueStore: keyValueStore,
+    logger: _logger,
+  );
+
+  late final HotWaterGateway hotWater = HotWaterGatewayImpl(
+    dio: sessionDio.dio,
+    sessionDelegate: electricitySessionDelegate,
     logger: _logger,
   );
 

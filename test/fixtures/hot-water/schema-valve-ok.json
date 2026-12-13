@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/hot-water-valve.json",
+  "title": "hot-water valve payload",
+  "type": "object",
+  "properties": {
+    "poscode": {
+      "type": "string"
+    },
+    "posname": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "poscode",
+    "posname"
+  ],
+  "additionalProperties": false
+}

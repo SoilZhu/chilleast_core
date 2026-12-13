@@ -1,0 +1,20 @@
+{
+  "success": true,
+  "resultData": {
+    "returncode": "SUCCESS",
+    "data": [
+      {
+        "poscode": "104121",
+        "begintimestr": "2026-12-13 21:05:12",
+        "sumtimestr": "00:08:32",
+        "txamtstr": "1.20"
+      },
+      {
+        "poscode": "104121",
+        "begintimestr": "2026-12-12 20:41:00",
+        "sumtimestr": "00:05:10",
+        "txamtstr": "0.75"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://chilleast.dev/schemas/hot-water-records.json",
+  "title": "hot-water records payload",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "poscode": {
+        "type": "string"
+      },
+      "beginTime": {
+        "type": "string"
+      },
+      "duration": {
+        "type": "string"
+      },
+      "amount": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "poscode",
+      "beginTime",
+      "duration",
+      "amount"
+    ],
+    "additionalProperties": false
+  }
+}

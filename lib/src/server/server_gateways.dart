@@ -138,6 +138,7 @@ class ServerCampusApi extends CampusApi {
       _ServerQuestionnaireGateway(serverClient);
   late final ElectricityGateway _electricity =
       _ServerElectricityGateway(serverClient, keyValueStore);
+  late final HotWaterGateway _hotWater = _ServerHotWaterGateway(serverClient);
 
   @override
   TimetableGateway get timetable => _timetable;
@@ -192,6 +193,9 @@ class ServerCampusApi extends CampusApi {
 
   @override
   QuestionnaireGateway get questionnaire => _questionnaire;
+
+  @override
+  HotWaterGateway get hotWater => _hotWater;
 
   @override
   ElectricityGateway get electricity => _electricity;
@@ -1872,5 +1876,36 @@ class _ServerQuestionnaireGateway implements QuestionnaireGateway {
         'answers': fullAnswers,
       },
     );
+  }
+}
+
+class _ServerHotWaterGateway implements HotWaterGateway {
+  _ServerHotWaterGateway(this._client);
+  final ServerApiClient _client;
+
+  @override
+  Future<HotWaterValveResult> start(String poscode) async {
+    final data = _asMap(
+      await _client.post<dynamic>(
+        '/api/campus/hot-water/start',
+        data: <String, dynamic>{'poscode': poscode},
+      ),
+    );
+    return HotWaterValveResult.fromJson(data);
+  }
+
+  @override
+  Future<void> stop(String poscode) async {
+    await _client.post<dynamic>(
+      '/api/campus/hot-water/stop',
+      data: <String, dynamic>{'poscode': poscode},
+    );
+  }
+
+  @override
+  Future<List<HotWaterRecord>> getRecords() async {
+    final data = await _client.get<dynamic>('/api/campus/hot-water/records');
+    final list = data is Map ? data['records'] : data;
+    return _asMapList(list).map(HotWaterRecord.fromJson).toList();
   }
 }

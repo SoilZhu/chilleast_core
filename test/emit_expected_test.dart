@@ -339,5 +339,20 @@ void main() {
               'studentId': examDetail.studentId,
             },
     });
+
+    // ---- hot-water ----
+    final valveOk = HotWaterParser.parseOpenValveResponse(
+      _json('hot-water', 'open-valve-ok.json'),
+    );
+    _write('hot-water', 'expected-valve-ok.json', valveOk.toJson());
+
+    final waterRecords = HotWaterParser.parseRecordsResponse(
+      _json('hot-water', 'records.json'),
+    );
+    _write(
+      'hot-water',
+      'expected-records.json',
+      waterRecords.map((r) => r.toJson()).toList(),
+    );
   });
 }

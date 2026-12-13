@@ -40,6 +40,7 @@ void main() {
         'cloudisk-backup',
         'dormitory',
         'exams',
+        'hot-water',
         'library',
         'repair-orders',
         'scores',
@@ -1105,6 +1106,62 @@ void main() {
       expect(
         ExamParser.buildTaskExamUrl('/exam-ans/mooc2/exam?examId=42#top'),
         'https://mooc1-api.chaoxing.com/exam-ans/mooc2/exam?examId=42&ut=s#top',
+      );
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 校园生活：宿舍热水
+  // ------------------------------------------------------------------
+  group('hot-water', () {
+    test('open-valve-ok.json matches expected-valve-ok.json and schema', () {
+      final parsed = HotWaterParser.parseOpenValveResponse(
+        _readJson('hot-water', 'open-valve-ok.json'),
+      );
+      final encoded = parsed.toJson();
+      expect(encoded, _readJson('hot-water', 'expected-valve-ok.json'));
+      validateAgainstSchema(
+        encoded,
+        _readJson('hot-water', 'schema-valve-ok.json') as Map<String, dynamic>,
+      );
+    });
+
+    test('open-valve-busy.json maps cmdrecno 9 to HotWaterValveError.busy', () {
+      expect(
+        () => HotWaterParser.parseOpenValveResponse(
+          _readJson('hot-water', 'open-valve-busy.json'),
+        ),
+        throwsA(
+          isA<HotWaterValveException>()
+              .having((e) => e.type, 'type', HotWaterValveError.busy)
+              .having((e) => e.cmdrecno, 'cmdrecno', '9'),
+        ),
+      );
+    });
+
+    test('open-valve-offline.json maps cmdrecno -1 to HotWaterValveError.offline',
+        () {
+      expect(
+        () => HotWaterParser.parseOpenValveResponse(
+          _readJson('hot-water', 'open-valve-offline.json'),
+        ),
+        throwsA(
+          isA<HotWaterValveException>()
+              .having((e) => e.type, 'type', HotWaterValveError.offline)
+              .having((e) => e.cmdrecno, 'cmdrecno', '-1'),
+        ),
+      );
+    });
+
+    test('records.json matches expected-records.json and schema', () {
+      final parsed = HotWaterParser.parseRecordsResponse(
+        _readJson('hot-water', 'records.json'),
+      );
+      final encoded = parsed.map((r) => r.toJson()).toList();
+      expect(encoded, _readJson('hot-water', 'expected-records.json'));
+      validateAgainstSchema(
+        encoded,
+        _readJson('hot-water', 'schema-records.json') as Map<String, dynamic>,
       );
     });
   });

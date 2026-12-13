@@ -3,7 +3,10 @@ import 'dart:typed_data';
 
 import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:html/parser.dart' as html_parser;
-import 'package:pointycastle/export.dart' as pc;
+import 'package:pointycastle/api.dart' as pc show PublicKeyParameter;
+import 'package:pointycastle/asymmetric/api.dart' as pc show RSAPublicKey;
+import 'package:pointycastle/asymmetric/pkcs1.dart' as pc show PKCS1Encoding;
+import 'package:pointycastle/asymmetric/rsa.dart' as pc show RSAEngine;
 
 import '../contracts/campus_exception.dart';
 import 'campus_endpoints.dart';

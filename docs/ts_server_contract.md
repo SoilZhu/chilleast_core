@@ -16,6 +16,7 @@ Each API group has a dedicated specification under `docs/contracts/`:
 | **Library** | [contracts/library.md](contracts/library.md) | `LibraryGateway`, `LibraryBookGateway` |
 | **Campus Card & Dormitory** | [contracts/campus_life.md](contracts/campus_life.md) | `CampusCardGateway`, `TransactionGateway`, `DormitoryGateway` |
 | **Electricity** | [contracts/electricity.md](contracts/electricity.md) | `ElectricityGateway`, `DkywCrypto` |
+| **Hot Water** | [contracts/hot_water.md](contracts/hot_water.md) | `HotWaterGateway`, `HotWaterParser` |
 | **Sunshine & Repair** | [contracts/sunshine_and_repair.md](contracts/sunshine_and_repair.md) | `SunshineGateway`, `RepairGateway` |
 | **XGXT (Leave & Questionnaires)** | [contracts/xgxt.md](contracts/xgxt.md) | `LeaveGateway`, `QuestionnaireGateway` |
 | **Cloudisk & Cloud Backup** | [contracts/cloudisk.md](contracts/cloudisk.md) | `CloudiskGateway`, `CloudiskBackupGateway` |

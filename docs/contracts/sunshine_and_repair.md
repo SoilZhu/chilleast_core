@@ -10,13 +10,15 @@
 - **Fixtures & Schemas**: `test/fixtures/sunshine/` (`departments-gbk.json`, `letters-gbk.json`, `ticket-detail-gbk.json`, `form-gbk.html`, `form-lying-utf8.html`, `schema-letters.json`, `schema-ticket-detail.json`)
 
 ### Endpoints
-1. `GET /api/campus/sunshine/departments` — Fetches identity + available departments (`fetchForm()`).
-2. `GET /api/campus/sunshine/letters` — Fetches ticket statistics & letter list (`fetchStatistics()`, `fetchLetters()`).
-3. `GET /api/campus/sunshine/completed-letters?pageIndex=1&pageSize=20` — Fetches paginated completed public letters (`fetchCompletedLetters()`, returns `SunshineLetterPage`).
-4. `GET /api/campus/sunshine/my-tickets` — Fetches the current user's submitted tickets (`fetchMyTickets()`, returns `SunshineTicketDetail[]`).
-4. `GET /api/campus/sunshine/detail?id=<id>` — Fetches `SunshineTicketDetail`.
-5. `POST /api/campus/sunshine/submit` — Submits a new appeal (does **not** auto-retry writes).
-   - **Body**: `{ identity, department, type, title, content, phone, email, finishTime }`
+1. `GET /api/campus/sunshine/departments` — Fetches `SunshineIdentity` (`{ cardCode, name, phone, email }`) + available departments (`fetchForm()`).
+2. `GET /api/campus/sunshine/statistics` — Fetches ticket counts (`{ total, processing, completed }`, `fetchStatistics()`).
+3. `GET /api/campus/sunshine/letters` — Fetches public letter list (`fetchLetters()`).
+4. `GET /api/campus/sunshine/completed-letters?pageIndex=1&pageSize=20` — Fetches paginated completed public letters (`fetchCompletedLetters()`, returns `SunshineLetterPage`).
+5. `GET /api/campus/sunshine/my-tickets` — Fetches the current user's submitted tickets (`fetchMyTickets()`, returns `SunshineTicketDetail[]`).
+6. `GET /api/campus/sunshine/detail?id=<id>` — Fetches `SunshineTicketDetail`.
+7. `POST /api/campus/sunshine/submit` — Submits a new appeal (does **not** auto-retry writes).
+   - **Body**: `{ deptId, deptName, type, title, content, username, phone, email, finishTime, cardCode }` (also accepts raw upstream keys)
+   - **Response (`200 OK`)**: `{ result: '1' | '2' | 'errer' | 'unknown', success: boolean }`
 
 ---
 

@@ -18,8 +18,9 @@
 ### 1. `GET /api/academic/timetable`
 Fetches semester timetable across weeks (`1..maxWeeks`, default `20`).
 
-**Query Params**:
-- `week` (optional `number`, `1..20`): fetch single week raw/parsed if specified
+- **Query Params**:
+- `week` (optional `number`, `1..30`): fetch single week if specified
+- `raw` (optional `boolean`, used with `week`): if `true`, returns the raw YDJWXT week JSON (`fetchRawWeekJson`)
 - `firstWeekMonday` (optional ISO date `yyyy-MM-dd`)
 
 **Response (`200 OK`)**
@@ -112,27 +113,36 @@ interface ExamsResponse {
 ---
 
 ### 5. `GET /api/academic/classrooms`
-Queries empty classrooms (or returns filter options when `options=true` / params omitted).
+Queries empty classrooms via YDJWXT (or returns filter options when `options=true` / query params omitted).
 
 **Query Params**:
-- `options` (optional `boolean`): if `true`, returns filter options parsed from `/pc/view/kxClassRoomIndex`
-- `building` (`jxl`, required for query)
-- `week` (`zc`, required for query — week number)
-- `jc` (required for query — section slot)
-- `day` (`week`, required for query — weekday value)
-
-*(Note: Upstream `/pc/view/refreshKxClassRoom` maps `building -> jxl`, `day -> week`, `week -> zc`, `jc -> jc`.)*
+- `options` (optional `boolean`): if `true`, returns filter options (`dateRange`, `campuses`, `buildings`, `nodes`, `roomTypes`)
+- `campusId` (optional `string`, used with `options=true`)
+- `date` (required for query, `yyyy-MM-dd`)
+- `nodeId` (required for query; alias `jc`)
+- `buildingId` (optional `string`; alias `building`)
+- `roomTypeCode` (optional `string`)
 
 **Response (`200 OK`)**
 ```ts
 interface ClassroomInquiryOptions {
-  buildings: string[];
-  sections: string[];
-  weeks: string[];
-  days: Array<{ label: string; value: string }>;
+  dateRange: Record<string, unknown> | null;
+  campuses: Array<Record<string, unknown>>;
+  buildings: Array<Record<string, unknown>>;
+  nodes: Array<Record<string, unknown>>;
+  roomTypes: Array<Record<string, unknown>>;
 }
 
 interface ClassroomModel {
+  classroomId: string;
+  classroomnumber: string;
+  classroomname: string;
+  seatnumber: string;
+  xqmc: string;
+  teachingBuildingName: string;
+  idletime: string;
+  time: string;
+  sfzy: string;
   JSMC: string; // room name
   ZWS: string;  // seat capacity
 }

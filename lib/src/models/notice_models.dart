@@ -33,7 +33,7 @@ class MessageModel {
       createrName: json['createrName']?.toString() ?? '',
       sendTime: json['sendTime']?.toString() ?? '',
       isRead: json['isRead'] == '1' || json['isRead'] == true,
-      hasRedDot: json['hasRedDot'] == true || json['redDot'] == '0',
+      hasRedDot: json['redDot'] == '0',
       countAll: _parseInt(json['countAll']),
       countRead: _parseInt(json['countRead']),
       uuid: json['uuid']?.toString() ?? '',

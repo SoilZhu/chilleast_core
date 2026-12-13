@@ -48,23 +48,11 @@ class HomeworkModel {
       };
 
   factory HomeworkModel.fromJson(Map<String, dynamic> json) {
-    final rawStatus = json['status'];
-    final HomeworkStatus status;
-    if (rawStatus is String) {
-      status = switch (rawStatus.trim().toLowerCase()) {
-        'completed' => HomeworkStatus.completed,
-        'archived' => HomeworkStatus.archived,
-        'pending' => HomeworkStatus.pending,
-        _ => HomeworkStatus.values[
-            (int.tryParse(rawStatus) ?? 0).clamp(0, HomeworkStatus.values.length - 1)
-          ],
-      };
-    } else {
-      final statusIdx = rawStatus is int ? rawStatus : 0;
-      final safeIdx =
-          statusIdx >= 0 && statusIdx < HomeworkStatus.values.length ? statusIdx : 0;
-      status = HomeworkStatus.values[safeIdx];
-    }
+    final statusIdx = json['status'] is int
+        ? json['status'] as int
+        : int.tryParse(json['status']?.toString() ?? '0') ?? 0;
+    final safeIdx =
+        statusIdx >= 0 && statusIdx < HomeworkStatus.values.length ? statusIdx : 0;
 
     return HomeworkModel(
       id: json['id']?.toString() ?? '',
@@ -73,7 +61,7 @@ class HomeworkModel {
       endTime: json['endTime'] != null
           ? DateTime.tryParse(json['endTime'].toString())
           : null,
-      status: status,
+      status: HomeworkStatus.values[safeIdx],
       studentId: json['studentId']?.toString() ?? '',
       rawTimeStr: json['rawTimeStr']?.toString() ?? '',
       dataUrl: json['dataUrl']?.toString() ?? '',

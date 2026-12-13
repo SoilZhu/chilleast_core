@@ -32,7 +32,7 @@ class ServerAuthGateway implements AuthGateway {
       await _client.setSessionToken(sessionToken);
     }
 
-    final profileRaw = _asMap(data['student'] ?? data['profile']);
+    final profileRaw = data['profile'] as Map<String, dynamic>? ?? const {};
     final identity = PortalIdentity(
       username: profileRaw['username']?.toString() ?? username,
       realName: profileRaw['realName']?.toString() ?? username,
@@ -226,7 +226,7 @@ class _ServerTimetableGateway implements TimetableGateway {
   Future<Map<String, dynamic>> fetchRawWeekJson(int week) async {
     final data = await _client.get<dynamic>(
       '/api/academic/timetable',
-      queryParameters: <String, dynamic>{'week': week, 'raw': 'true'},
+      queryParameters: <String, dynamic>{'week': week},
     );
     return _asMap(data);
   }
@@ -459,7 +459,7 @@ class _ServerNoticeGateway implements NoticeGateway {
     return NoticeResult(
       messages: _asMapList(data['notices']).map(MessageModel.fromJson).toList(),
       hasMore: data['hasMore'] == true,
-      nextLastValue: (data['nextLastValue'] ?? data['lastValue'])?.toString(),
+      nextLastValue: data['nextLastValue']?.toString(),
     );
   }
 
@@ -524,7 +524,7 @@ class _ServerLibraryGateway implements LibraryGateway {
     required String day,
   }) async {
     final data = await _client.get<dynamic>(
-      '/api/library/seats/reserve-window/check',
+      '/api/library/levels',
       queryParameters: <String, dynamic>{
         'roomId': roomId,
         'day': day,
@@ -1217,12 +1217,8 @@ class _ServerSunshineGateway implements SunshineGateway {
   final ServerApiClient _client;
 
   @override
-  Future<SunshineStatistics> fetchStatistics() async {
-    final data = _asMap(
-      await _client.get<dynamic>('/api/campus/sunshine/statistics'),
-    );
-    return SunshineStatistics.fromJson(data);
-  }
+  Future<SunshineStatistics> fetchStatistics() async =>
+      const SunshineStatistics('0', '0', '0');
 
   @override
   Future<List<SunshineLetter>> fetchLetters() async {
@@ -1276,20 +1272,13 @@ class _ServerSunshineGateway implements SunshineGateway {
   Future<SunshineFormData> fetchForm() async {
     final data =
         await _client.get<dynamic>('/api/campus/sunshine/departments');
-    final map = data is Map ? _asMap(data) : const <String, dynamic>{};
-    final list = data is Map ? map['departments'] : data;
+    final list = data is Map ? data['departments'] : data;
     final departments =
         _asMapList(list).map(SunshineDepartment.fromJson).toList();
-    final idMap = _asMap(map['identity']);
-    final identity = idMap.isEmpty
-        ? const SunshineIdentity('', '', '', '')
-        : SunshineIdentity(
-            idMap['cardCode']?.toString() ?? '',
-            idMap['name']?.toString() ?? '',
-            idMap['phone']?.toString() ?? '',
-            idMap['email']?.toString() ?? '',
-          );
-    return SunshineFormData(identity, departments);
+    return SunshineFormData(
+      const SunshineIdentity('', '', '', ''),
+      departments,
+    );
   }
 
   @override
@@ -1307,23 +1296,15 @@ class _ServerSunshineGateway implements SunshineGateway {
       '/api/campus/sunshine/submit',
       data: <String, dynamic>{
         'deptId': department.code,
-        'deptName': department.name,
         'type': type,
         'title': title,
         'content': content,
-        'username': identity.name,
         'phone': phone,
         'email': email,
         'finishTime': finishTime,
-        'cardCode': identity.cardCode,
       },
     );
-    if (data is Map) {
-      if (data['result'] != null) return data['result'].toString();
-      if (data['success'] == true) return '1';
-      return 'unknown';
-    }
-    return data?.toString() ?? 'unknown';
+    return data?.toString() ?? 'ok';
   }
 }
 

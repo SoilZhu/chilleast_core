@@ -21,6 +21,11 @@ Fetches reading rooms for a date.
 - **Query Params**: `day` (required `yyyy-MM-dd`)
 - **Response (`200 OK`)**: `LibraryRoomModel[]`
 
+### 2b. `GET /api/library/seats/reserve-window/check`
+Checks whether a reading room's reservation window is open for `day`.
+- **Query Params**: `roomId` (required `number`), `day` (required `yyyy-MM-dd`)
+- **Response (`200 OK`)**: `Record<string, unknown>`
+
 ### 3. `GET /api/library/seats/grid`
 Fetches seat grid coordinates and obstacles for a reading room.
 - **Query Params**: `roomId` (required `number`)

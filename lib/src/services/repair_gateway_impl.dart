@@ -369,24 +369,84 @@ class RepairGatewayImpl implements RepairGateway {
     );
   }
 
+  static const int _referencePageSize = 100;
+  static const int _lookupPageSize = 100;
+  static const int _maxChoicePages = 50;
+
+  static int _resolveTotalPage(
+    dynamic result, {
+    required int pageSize,
+    required int currentCount,
+  }) {
+    if (result is! Map) return 1;
+    final totalPage = (result['totalPage'] as num?)?.toInt();
+    if (totalPage != null && totalPage >= 1) {
+      return totalPage > _maxChoicePages ? _maxChoicePages : totalPage;
+    }
+    final totalRecord = (result['totalRecord'] as num?)?.toInt();
+    if (totalRecord != null && totalRecord > currentCount && pageSize > 0) {
+      final computed = (totalRecord + pageSize - 1) ~/ pageSize;
+      return computed > _maxChoicePages ? _maxChoicePages : computed;
+    }
+    return 1;
+  }
+
+  Future<List<RepairChoice>> _fetchAllPagedChoices({
+    required Future<dynamic> Function(int pageIndex) fetchPage,
+    required List<RepairChoice> Function(dynamic result) parsePage,
+    required int pageSize,
+  }) async {
+    final firstResult = await fetchPage(1);
+    final merged = <RepairChoice>[];
+    final seenIds = <String>{};
+
+    void addChoices(List<RepairChoice> choices) {
+      for (final choice in choices) {
+        if (seenIds.add(choice.id)) {
+          merged.add(choice);
+        }
+      }
+    }
+
+    final firstChoices = parsePage(firstResult);
+    addChoices(firstChoices);
+
+    final totalPage = _resolveTotalPage(
+      firstResult,
+      pageSize: pageSize,
+      currentCount: firstChoices.length,
+    );
+    for (var page = 2; page <= totalPage; page++) {
+      final pageResult = await fetchPage(page);
+      final pageChoices = parsePage(pageResult);
+      if (pageChoices.isEmpty) break;
+      addChoices(pageChoices);
+    }
+    return merged;
+  }
+
   @override
   Future<List<RepairChoice>> references(String type, {String query = ''}) async {
-    dynamic result;
     try {
-      result = await _rpc('/v2/cmdb/ci/page', [
-        type,
-        {
-          'pageSize': 100,
-          'pageIndex': 1,
-          'orders': [
-            {'name': 'display_name', 'type': 'asc'},
-          ],
-          'filter': {'query': query},
-        },
-      ]);
+      return await _fetchAllPagedChoices(
+        pageSize: _referencePageSize,
+        parsePage: RepairParser.parseReferenceChoices,
+        fetchPage: (pageIndex) => _rpc('/v2/cmdb/ci/page', [
+          type,
+          {
+            'pageSize': _referencePageSize,
+            'pageIndex': pageIndex,
+            'orders': [
+              {'name': 'display_name', 'type': 'asc'},
+              {'name': 'id', 'type': 'asc'},
+            ],
+            'filter': {'query': query},
+          },
+        ]),
+      );
     } catch (_) {
       try {
-        result = await _rpc('/v2/cmdb/ci/list', [
+        final result = await _rpc('/v2/cmdb/ci/list', [
           type,
           {
             'attributes': ['id', 'display_name', 'name'],
@@ -396,12 +456,11 @@ class RepairGatewayImpl implements RepairGateway {
             'filter': <String, dynamic>{},
           },
         ]);
+        return RepairParser.parseReferenceChoices(result);
       } catch (_) {
         return const [];
       }
     }
-
-    return RepairParser.parseReferenceChoices(result);
   }
 
   @override
@@ -428,20 +487,23 @@ class RepairGatewayImpl implements RepairGateway {
           },
       ];
 
-      final result = await _rpc('/v2/cmdb/meta/lookup/page', [
-        {
-          'orders': [
-            {'name': 'index', 'type': 'asc'},
-          ],
-          'filter': {
-            'attribute': {'and': andList},
-            'query': '',
+      return await _fetchAllPagedChoices(
+        pageSize: _lookupPageSize,
+        parsePage: RepairParser.parseLookupChoices,
+        fetchPage: (pageIndex) => _rpc('/v2/cmdb/meta/lookup/page', [
+          {
+            'orders': [
+              {'name': 'index', 'type': 'asc'},
+            ],
+            'filter': {
+              'attribute': {'and': andList},
+              'query': '',
+            },
+            'pageSize': _lookupPageSize,
+            'pageIndex': pageIndex,
           },
-          'pageSize': 20,
-          'pageIndex': 1,
-        },
-      ]);
-      return RepairParser.parseLookupChoices(result);
+        ]),
+      );
     } catch (_) {
       return const [];
     }

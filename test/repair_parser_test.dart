@@ -153,6 +153,15 @@ void main() {
       expect(refs.first.id, 'r1');
       expect(refs.first.label, '丰泽1栋');
 
+      final manyRefs = RepairParser.parseReferenceChoices({
+        'data': [
+          for (var i = 1; i <= 129; i++)
+            {'id': 'loc-$i', 'display_name': '地点$i'},
+        ],
+      });
+      expect(manyRefs, hasLength(129));
+      expect(manyRefs.last.id, 'loc-129');
+
       final lookups = RepairParser.parseLookupChoices({
         'data': [
           {'name': '1', 'display_name': '高'},

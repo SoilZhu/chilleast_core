@@ -349,7 +349,6 @@ class RepairParser {
           ),
         )
         .where((e) => e.id.isNotEmpty && e.label.isNotEmpty)
-        .take(100)
         .toList();
   }
 

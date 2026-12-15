@@ -42,9 +42,9 @@ jobs:
       - name: Run tests
         run: dart test
 
-      - name: Verify fixture sanitization
+      - name: Verify test sanitization
         run: |
-          if grep -rnE "-----BEGIN .*PRIVATE KEY-----|TGC=TGT-" test/fixtures/; then
-            echo "Found potential unredacted secret in test/fixtures/"
+          if grep -rnE -e "-----BEGIN .*PRIVATE KEY-----|TGC=TGT-|Bearer [A-Za-z0-9._-]{20,}|JSESSIONID=[A-Za-z0-9._-]{16,}" test/; then
+            echo "Found potential unredacted secret or session cookie in test/"
             exit 1
           fi

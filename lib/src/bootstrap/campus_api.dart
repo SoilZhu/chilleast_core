@@ -6,6 +6,7 @@ import '../auth/campus_http_client.dart';
 import '../auth/campus_session_manager.dart';
 import '../auth/portal_identity.dart';
 import '../contracts/academic_gateways.dart';
+import '../contracts/campus_bus_gateway.dart';
 import '../contracts/campus_card_gateway.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/cloudisk_backup_gateway.dart';
@@ -20,6 +21,7 @@ import '../contracts/repair_gateway.dart';
 import '../contracts/sunshine_gateway.dart';
 import '../contracts/timetable_rules_gateway.dart';
 import '../contracts/transaction_gateway.dart';
+import '../services/campus_bus_gateway_impl.dart';
 import '../services/campus_card_gateway_impl.dart';
 import '../services/classroom_gateway_impl.dart';
 import '../services/cloudisk_backup_gateway_impl.dart';
@@ -252,6 +254,10 @@ class CampusApi {
   late final HotWaterGateway hotWater = HotWaterGatewayImpl(
     dio: sessionDio.dio,
     sessionDelegate: electricitySessionDelegate,
+    logger: _logger,
+  );
+
+  late final CampusBusGateway campusBus = CampusBusGatewayImpl(
     logger: _logger,
   );
 

@@ -1,0 +1,7 @@
+# Protect CI, contracts, dependencies, and sanitized test fixtures.
+/.github/ @SoilZhu
+/analysis_options.yaml @SoilZhu
+/AGENTS.md @SoilZhu
+/pubspec.yaml @SoilZhu
+/pubspec.lock @SoilZhu
+/test/fixtures/ @SoilZhu

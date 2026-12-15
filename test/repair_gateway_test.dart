@@ -180,5 +180,91 @@ void main() {
       expect(orderCalls, 2);
       expect(authCalls, 2);
     });
+
+    test('references and lookup fetch all pages without 100-item truncation',
+        () async {
+      final requestedRefPages = <int>[];
+      final requestedLookupPages = <int>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _StubAdapter((options) async {
+        final method = options.uri.queryParameters['p'];
+        if (method == '/v2/login/isAuthenticated') {
+          return _jsonRpc({'id': 'u123', 'name': '20230001'});
+        }
+        final body = (options.data is String
+            ? jsonDecode(options.data as String)
+            : options.data) as Map<String, dynamic>;
+        final params = body['params'] as List<dynamic>;
+
+        if (method == '/v2/cmdb/ci/page') {
+          final query = params[1] as Map<String, dynamic>;
+          final pageIndex = query['pageIndex'] as int;
+          requestedRefPages.add(pageIndex);
+          if (pageIndex == 1) {
+            return _jsonRpc({
+              'pageIndex': 1,
+              'pageSize': 100,
+              'totalPage': 2,
+              'totalRecord': 129,
+              'data': [
+                for (var i = 1; i <= 100; i++)
+                  {'id': 'loc-$i', 'display_name': '地点$i'},
+              ],
+            });
+          }
+          return _jsonRpc({
+            'pageIndex': 2,
+            'pageSize': 100,
+            'totalPage': 2,
+            'totalRecord': 129,
+            'data': [
+              for (var i = 101; i <= 129; i++)
+                {'id': 'loc-$i', 'display_name': '地点$i'},
+            ],
+          });
+        }
+
+        if (method == '/v2/cmdb/meta/lookup/page') {
+          final query = params[0] as Map<String, dynamic>;
+          final pageIndex = query['pageIndex'] as int;
+          requestedLookupPages.add(pageIndex);
+          if (pageIndex == 1) {
+            return _jsonRpc({
+              'pageIndex': 1,
+              'pageSize': 100,
+              'totalPage': 2,
+              'data': [
+                {'name': 'area_1', 'display_name': '区域1'},
+              ],
+            });
+          }
+          return _jsonRpc({
+            'pageIndex': 2,
+            'pageSize': 100,
+            'totalPage': 2,
+            'data': [
+              {'name': 'area_2', 'display_name': '区域2'},
+            ],
+          });
+        }
+
+        return ResponseBody.fromString('not found', 404);
+      });
+
+      final gateway = RepairGatewayImpl(dio: dio);
+
+      final refs =
+          await gateway.references('f3fe4b2e-b6ef-11eb-ba50-273142cf377d');
+      expect(requestedRefPages, [1, 2]);
+      expect(refs, hasLength(129));
+      expect(refs.first.label, '地点1');
+      expect(refs.last.label, '地点129');
+
+      final lookups =
+          await gateway.lookup('0f04a876-b6ed-11eb-8b7a-3714bb8be307');
+      expect(requestedLookupPages, [1, 2]);
+      expect(lookups, hasLength(2));
+      expect(lookups.last.label, '区域2');
+    });
   });
 }

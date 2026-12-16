@@ -3,6 +3,7 @@
 本章详细说明 6 个教务与学习网关的接口签名、参数、返回值与调用样例：
 - `TimetableGateway`（`api.timetable`）
 - `ScoreGateway`（`api.scores`）
+- `StudentProfileGateway`（`api.studentProfile`）
 - `ExamGateway`（`api.exams`）
 - `ClassroomGateway`（`api.classrooms`）
 - `HomeworkGateway`（`api.homework`）
@@ -95,6 +96,25 @@ final scores = await api.scores.fetchScores(semester: current.id);
 for (final s in scores) {
   print('${s.courseName} | 成绩: ${s.score} | 学分: ${s.credit ?? "-"} | 性质: ${s.courseNature ?? "-"}');
 }
+```
+
+---
+
+## 2.1 学生个人信息：`StudentProfileGateway` (`api.studentProfile`)
+
+通过移动教务 `/njwhd/student/my` 获取当前学生的非敏感基础信息（自动过滤身份证号、手机号、考生号、民族、政治面貌等敏感字段）。
+
+### `fetchStudentProfile`
+
+```dart
+Future<StudentProfile> fetchStudentProfile()
+```
+
+- **返回值 `StudentProfile`**：仅包含 9 个公开字段：`studentId`（学号）、`name`（姓名）、`gender`（性别）、`dateBirth`（生日）、`className`（班级）、`majorName`（专业）、`academy`（学院）、`trainingLevel`（学历层次）、`inGrade`（年级）。
+
+```dart
+final profile = await api.studentProfile.fetchStudentProfile();
+print('${profile.name} (${profile.studentId}) | ${profile.academy} ${profile.majorName}');
 ```
 
 ---

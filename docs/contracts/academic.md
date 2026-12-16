@@ -1,13 +1,14 @@
 # Academic Interface Contract (`/api/academic/*`)
 
-- **Core Mapping**: `TimetableGateway`, `ScoreGateway`, `ExamGateway`, `ClassroomGateway`
+- **Core Mapping**: `TimetableGateway`, `ScoreGateway`, `StudentProfileGateway`, `ExamGateway`, `ClassroomGateway`
 - **Upstream Hosts**:
-  - `https://ydjwxt.hunau.edu.cn` (Timetable, Scores, Semesters — requires YDJWXT OAuth `token`)
+  - `https://ydjwxt.hunau.edu.cn` (Timetable, Scores, Semesters, Student Profile `/njwhd/student/my` — requires YDJWXT OAuth `token`)
   - Chaoxing Exam endpoints (Exams — requires Chaoxing Passport cookies)
   - `https://portal.hunau.edu.cn` (`/pc/view/kxClassRoomIndex`, `/pc/view/refreshKxClassRoom` — Classrooms)
 - **Fixtures & Schemas**:
   - `test/fixtures/timetable/` (`week-json.json`, `legacy-timetable.html`, `schema-week.json`, `schema-html-courses.json`)
   - `test/fixtures/scores/` (`semester-list.json`, `term-gpa.json`, `token-expired.json`, `schema-semesters.json`, `schema-scores.json`)
+  - `test/fixtures/student-profile/` (`my.json`, `expected-student-profile.json`, `schema-student-profile.json`)
   - `test/fixtures/exams/` (`exam-list.html`, `schema-exam-detail.json`)
   - `test/fixtures/classrooms/` (`inquiry-options.html`, `rooms.json`, `schema-rooms.json`)
 
@@ -145,5 +146,30 @@ interface ClassroomModel {
   sfzy: string;
   JSMC: string; // room name
   ZWS: string;  // seat capacity
+}
+```
+
+---
+
+### 6. `GET /api/academic/student-profile`
+Fetches the current student's non-sensitive profile from YDJWXT (`POST /njwhd/student/my`). Sensitive upstream fields (`ksh`, `sfzjh`, `dh`, `idno`, `mz`, `zzmm`, `sfzczxkt`, `school`) are stripped and never exposed.
+
+**Response (`200 OK`)**
+```ts
+interface StudentProfile {
+  studentId: string;     // 学号 (studentID)
+  name: string;          // 姓名
+  gender: string;        // 性别
+  dateBirth: string;     // 生日
+  className: string;     // 班级
+  majorName: string;     // 专业
+  academy: string;       // 学院
+  trainingLevel: string; // 学历层次
+  inGrade: string;       // 年级
+}
+
+interface StudentProfileResponse {
+  ok: true;
+  data: StudentProfile;
 }
 ```

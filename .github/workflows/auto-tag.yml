@@ -1,0 +1,87 @@
+name: Auto Patch Tag & Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "lib/**"
+      - "pubspec.yaml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-tag-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  auto-release:
+    name: Auto Patch Tag & Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine next patch tag
+        id: tag
+        run: |
+          if git tag --points-at HEAD | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "HEAD already has a release tag; skipping."
+            exit 0
+          fi
+          LATEST=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$LATEST" ]; then
+            NEXT="v0.1.0"
+          else
+            VER="${LATEST#v}"
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VER"
+            PATCH="${PATCH%%-*}"
+            NEXT="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          echo "next_tag=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "Next tag: $NEXT (previous: ${LATEST:-none})"
+
+      - name: Set up Dart
+        if: steps.tag.outputs.skip != 'true'
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Install dependencies
+        if: steps.tag.outputs.skip != 'true'
+        run: dart pub get
+
+      - name: Static analysis
+        if: steps.tag.outputs.skip != 'true'
+        run: dart analyze --fatal-infos
+
+      - name: Run tests
+        if: steps.tag.outputs.skip != 'true'
+        run: dart test
+
+      - name: Bundle contracts and fixtures
+        if: steps.tag.outputs.skip != 'true'
+        run: |
+          TAG="${{ steps.tag.outputs.next_tag }}"
+          ARCHIVE="chilleast_core-contracts-${TAG}.tar.gz"
+          tar -czf "$ARCHIVE" docs/ test/fixtures/
+          echo "ARCHIVE_PATH=$ARCHIVE" >> "$GITHUB_ENV"
+
+      - name: Create tag and GitHub Release
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ steps.tag.outputs.next_tag }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$TAG"
+          git push origin "$TAG"
+          gh release create "$TAG" "$ARCHIVE_PATH" --title "$TAG" --generate-notes

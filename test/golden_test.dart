@@ -44,6 +44,7 @@ void main() {
         'library',
         'repair-orders',
         'scores',
+        'student-profile',
         'sunshine',
         'timetable',
         'timetable-rules',
@@ -232,6 +233,43 @@ void main() {
         ),
         isFalse,
       );
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 移动教务个人信息
+  // ------------------------------------------------------------------
+  group('student-profile / my.json', () {
+    test('parseProfileData extracts only the 9 public fields and strips sensitive fields', () {
+      final json = _readJson('student-profile', 'my.json') as Map<String, dynamic>;
+      final profile = StudentProfileParser.parseProfileData(json['data']);
+
+      expect(profile.studentId, '202400000001');
+      expect(profile.name, '张三');
+      expect(profile.gender, '男');
+      expect(profile.dateBirth, '2006-01-01');
+      expect(profile.className, '计算机科学与技术2401班');
+      expect(profile.majorName, '计算机科学与技术');
+      expect(profile.academy, '信息与智能科学技术学院');
+      expect(profile.trainingLevel, '本科');
+      expect(profile.inGrade, '2024');
+
+      final serialized = profile.toJson();
+      expect(
+        serialized,
+        equals(_readJson('student-profile', 'expected-student-profile.json')),
+      );
+      expect(serialized.keys.toSet(), {
+        'studentId',
+        'name',
+        'gender',
+        'dateBirth',
+        'className',
+        'majorName',
+        'academy',
+        'trainingLevel',
+        'inGrade',
+      });
     });
   });
 
@@ -687,6 +725,11 @@ void main() {
         sample: 'scores/expected-scores.json',
         pick: null,
       ),
+      'student-profile/my': (
+        schema: 'student-profile/schema-student-profile.json',
+        sample: 'student-profile/expected-student-profile.json',
+        pick: null,
+      ),
       'classrooms/rooms': (
         schema: 'classrooms/schema-rooms.json',
         sample: 'classrooms/expected-rooms.json',
@@ -918,6 +961,43 @@ void main() {
         CampusCardParser.isErrorOrExpiredHtml(home, requiredMarker: '我的余额'),
         isFalse,
       );
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // 移动教务个人信息
+  // ------------------------------------------------------------------
+  group('student-profile / my.json', () {
+    test('parseProfileData extracts only the 9 public fields and strips sensitive fields', () {
+      final json = _readJson('student-profile', 'my.json') as Map<String, dynamic>;
+      final profile = StudentProfileParser.parseProfileData(json['data']);
+
+      expect(profile.studentId, '202400000001');
+      expect(profile.name, '张三');
+      expect(profile.gender, '男');
+      expect(profile.dateBirth, '2006-01-01');
+      expect(profile.className, '计算机科学与技术2401班');
+      expect(profile.majorName, '计算机科学与技术');
+      expect(profile.academy, '信息与智能科学技术学院');
+      expect(profile.trainingLevel, '本科');
+      expect(profile.inGrade, '2024');
+
+      final serialized = profile.toJson();
+      expect(
+        serialized,
+        equals(_readJson('student-profile', 'expected-student-profile.json')),
+      );
+      expect(serialized.keys.toSet(), {
+        'studentId',
+        'name',
+        'gender',
+        'dateBirth',
+        'className',
+        'majorName',
+        'academy',
+        'trainingLevel',
+        'inGrade',
+      });
     });
   });
 

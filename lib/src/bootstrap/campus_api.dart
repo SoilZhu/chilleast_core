@@ -38,6 +38,7 @@ import '../services/notice_gateway_impl.dart';
 import '../services/questionnaire_gateway_impl.dart';
 import '../services/repair_gateway_impl.dart';
 import '../services/score_gateway_impl.dart';
+import '../services/student_profile_gateway_impl.dart';
 import '../services/sunshine_gateway_impl.dart';
 import '../services/timetable_gateway_impl.dart';
 import '../services/timetable_rules_gateway_impl.dart';
@@ -139,6 +140,12 @@ class CampusApi {
   );
 
   late final ScoreGateway scores = ScoreGatewayImpl(
+    dio: sessionDio.dio,
+    tokenDelegate: ydjwxtTokenDelegate,
+    logger: _logger,
+  );
+
+  late final StudentProfileGateway studentProfile = StudentProfileGatewayImpl(
     dio: sessionDio.dio,
     tokenDelegate: ydjwxtTokenDelegate,
     logger: _logger,

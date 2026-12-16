@@ -85,6 +85,15 @@ void main() {
     );
     _write('classrooms', 'expected-rooms.json', rooms.map((r) => r.toJson()).toList());
 
+    // ---- student profile ----
+    final profileJson =
+        _json('student-profile', 'my.json') as Map<String, dynamic>;
+    _write(
+      'student-profile',
+      'expected-student-profile.json',
+      StudentProfileParser.parseProfileData(profileJson['data']).toJson(),
+    );
+
     // ---- sunshine ----
     final lettersText =
         SunshineParser.decodeGbkBytes(_bytes('sunshine', 'letters-gbk.json'));

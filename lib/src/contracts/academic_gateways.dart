@@ -6,6 +6,7 @@ import '../models/library_book_models.dart';
 import '../models/library_models.dart';
 import '../models/notice_models.dart';
 import '../models/score_model.dart';
+import '../models/student_profile_model.dart';
 import '../models/timetable_models.dart';
 
 /// Pure-Dart gateway interface for YDJWXT timetable fetching.
@@ -28,6 +29,12 @@ abstract interface class ScoreGateway {
 
   /// Fetches scores for the given [semester] ID.
   Future<List<ScoreModel>> fetchScores({required String semester});
+}
+
+/// Pure-Dart gateway interface for YDJWXT student profile queries.
+abstract interface class StudentProfileGateway {
+  /// Fetches the current student's non-sensitive profile from YDJWXT.
+  Future<StudentProfile> fetchStudentProfile();
 }
 
 /// Pure-Dart gateway interface for Chaoxing exam schedule queries.

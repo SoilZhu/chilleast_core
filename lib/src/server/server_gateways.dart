@@ -107,6 +107,8 @@ class ServerCampusApi extends CampusApi {
 
   late final TimetableGateway _timetable = _ServerTimetableGateway(serverClient);
   late final ScoreGateway _scores = _ServerScoreGateway(serverClient);
+  late final StudentProfileGateway _studentProfile =
+      _ServerStudentProfileGateway(serverClient);
   late final ExamGateway _exams = _ServerExamGateway(serverClient);
   late final ClassroomGateway _classrooms =
       _ServerClassroomGateway(serverClient);
@@ -145,6 +147,9 @@ class ServerCampusApi extends CampusApi {
 
   @override
   ScoreGateway get scores => _scores;
+
+  @override
+  StudentProfileGateway get studentProfile => _studentProfile;
 
   @override
   ExamGateway get exams => _exams;
@@ -257,6 +262,17 @@ class _ServerTimetableGateway implements TimetableGateway {
       courses: courses,
       firstWeekMonday: resolvedMonday ?? DateTime.now(),
     );
+  }
+}
+
+class _ServerStudentProfileGateway implements StudentProfileGateway {
+  _ServerStudentProfileGateway(this._client);
+  final ServerApiClient _client;
+
+  @override
+  Future<StudentProfile> fetchStudentProfile() async {
+    final data = await _client.get<dynamic>('/api/academic/student-profile');
+    return StudentProfile.fromJson(_asMap(data));
   }
 }
 

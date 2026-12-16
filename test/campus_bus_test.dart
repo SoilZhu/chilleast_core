@@ -169,6 +169,39 @@ void main() {
       expect(step(1066, 2), isEmpty);
     });
 
+    test('excludes initially parked vehicle immediately until it moves', () {
+      final tracker = CampusBusTracker();
+
+      List<CampusBusVehicle> step(double time, int status) => tracker.process(
+            CampusBusSnapshot.fromJson({
+              'data': {
+                'server_time': time,
+                'gps_data': [
+                  {
+                    'bus_id': 8,
+                    'lat': 28.181948,
+                    'lng': 113.084995,
+                    'direct': 180,
+                    'speed': status == 1 ? 14 : 0,
+                    'status': status,
+                    'age': 0,
+                    'updated_at': time,
+                  },
+                ],
+              },
+            }),
+          );
+
+      // Entering when vehicle is already parked excludes it immediately.
+      expect(step(1000, 2), isEmpty);
+      expect(step(1005, 2), isEmpty);
+
+      // Once it starts moving, it appears and then keeps the 1-minute grace period when parked.
+      expect(step(1010, 1).single.moving, isTrue);
+      expect(step(1015, 2).single.moving, isFalse);
+      expect(step(1076, 2), isEmpty);
+    });
+
     test('marks offline vehicle gray for 30s then hides it', () {
       final tracker = CampusBusTracker();
       final moving = tracker.process(

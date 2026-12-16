@@ -350,6 +350,10 @@ class CampusBusTracker {
       if (item.status == 1) {
         _parkedSince.remove(id);
       } else {
+        if (!_lastVehicles.containsKey(id)) {
+          _parkedSince.remove(id);
+          continue;
+        }
         _parkedSince.putIfAbsent(id, () => now);
       }
 

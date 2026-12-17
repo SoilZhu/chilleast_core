@@ -343,6 +343,10 @@ class HunauAuthGateway implements AuthGateway {
           );
         }
         progress('直达融合门户授权');
+        if (client.proxyController?.isWebVpnActive == true &&
+            !client.proxyController!.hasWebVpnTicket(attemptJar)) {
+          await _acquireWebVpnTicket(client, attemptJar);
+        }
         portal = await ssoGet(
           state.postUri.resolve(location),
           allowPortalRedirects: true,
@@ -352,6 +356,10 @@ class HunauAuthGateway implements AuthGateway {
         progress('验证 SSO 用户信息');
         await _verifySso(ssoGet);
         progress('SSO 验证通过，授权融合门户');
+        if (client.proxyController?.isWebVpnActive == true &&
+            !client.proxyController!.hasWebVpnTicket(attemptJar)) {
+          await _acquireWebVpnTicket(client, attemptJar);
+        }
         portal = await ssoGet(_fusionLoginUri, allowPortalRedirects: true);
       }
 
@@ -499,7 +507,15 @@ class HunauAuthGateway implements AuthGateway {
       throw const SessionExpiredException('CAS 验证失败: 会话未建立');
     }
 
-    if (sessionCookieName != null &&
+    final proxiedViaWebVpn =
+        client.proxyController?.shouldProxy(ticketUri) ?? false;
+    if (proxiedViaWebVpn) {
+      if (!client.proxyController!.hasWebVpnTicket(client.cookieJar)) {
+        throw const SessionExpiredException(
+          'WebVPN 会话尚未建立（缺少 WebVPN 门票）',
+        );
+      }
+    } else if (sessionCookieName != null &&
         !client.cookieJar.hasCookie(expectedHost, sessionCookieName)) {
       throw SessionExpiredException(
         '子系统会话建立失败（缺少 $sessionCookieName）',
@@ -589,11 +605,41 @@ class HunauAuthGateway implements AuthGateway {
       portalHost,
       CampusEndpoints.chaoxingPassportHost,
       CampusEndpoints.chaoxingPassportApiHost,
+      Uri.parse(CampusEndpoints.webvpnBaseUrl).host,
     };
     return uri.scheme == 'https' &&
         (!uri.hasPort || uri.port == 443) &&
         uri.userInfo.isEmpty &&
         allowedHosts.contains(uri.host);
+  }
+
+  Future<void> _acquireWebVpnTicket(
+    CampusHttpClient client,
+    CampusCookieJar jar,
+  ) async {
+    final vpnBase = Uri.parse(CampusEndpoints.webvpnBaseUrl);
+    final vpnLoginCas = Uri.parse(CampusEndpoints.webvpnLoginUrl);
+    final ssoTicketReq = _ssoLoginUri.replace(
+      queryParameters: {'service': vpnLoginCas.toString()},
+    );
+
+    await client.get(vpnBase.resolve('/login'), followRedirects: false);
+    final ssoRes = await client.get(ssoTicketReq, followRedirects: false);
+    final location = ssoRes.headerValue('location');
+    final ticket = location == null || location.isEmpty
+        ? null
+        : ssoTicketReq.resolve(location).queryParameters['ticket'];
+    if (CampusHttpClient.isRedirectStatus(ssoRes.statusCode) &&
+        ticket != null &&
+        ticket.isNotEmpty) {
+      await client.get(
+        vpnLoginCas.replace(
+          queryParameters: {...vpnLoginCas.queryParameters, 'ticket': ticket},
+        ),
+        followRedirects: true,
+        maxRedirects: 10,
+      );
+    }
   }
 
   Future<String?> _verifySso(

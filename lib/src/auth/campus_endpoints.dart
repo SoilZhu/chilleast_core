@@ -11,6 +11,9 @@ class CampusEndpoints {
       '$ssoBaseUrl/portal/user/fetchCurrentUserInfo';
   static const String ssoPortalCasLoginUrl = '$ssoBaseUrl/portal/auth/casLogin';
 
+  static const String webvpnBaseUrl = 'https://webvpn.hunau.edu.cn';
+  static const String webvpnLoginUrl = '$webvpnBaseUrl/login?cas_login=true';
+
   static const String portalBaseUrl = 'https://portal.hunau.edu.cn';
   static const String portalLoginUrl = '$portalBaseUrl/login';
   static const String portalIndexUrl = '$portalBaseUrl/index';

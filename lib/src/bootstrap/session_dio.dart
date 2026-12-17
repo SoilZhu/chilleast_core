@@ -6,6 +6,7 @@ import '../auth/campus_cookie_jar.dart';
 import '../auth/campus_endpoints.dart';
 import '../auth/campus_http_client.dart';
 import '../auth/campus_session_manager.dart';
+import '../auth/webvpn_proxy_controller.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 import 'cookie_interceptor_io.dart'
@@ -74,13 +75,17 @@ class SessionDio {
     this.options = const SessionDioOptions(),
     SessionRenewer? renewer,
     Future<void> Function()? onPersist,
+    Future<void> Function({bool force})? onEnsureWebVpnTicket,
+    this.proxyController,
     this.logger,
     this.detectSessionExpiry = true,
   })  : _renewer = renewer,
-        _onPersist = onPersist;
+        _onPersist = onPersist,
+        _onEnsureWebVpnTicket = onEnsureWebVpnTicket;
 
   final CampusCookieJar cookieJar;
   final SessionDioOptions options;
+  final WebVpnProxyController? proxyController;
   final CampusLogger? logger;
 
   /// 是否启用"命中登录页特征即自动重登"。关闭后请求原样返回，
@@ -91,6 +96,10 @@ class SessionDio {
 
   /// 重登成功后的持久化钩子（通常是 `session.persistCookies`）。
   Future<void> Function()? _onPersist;
+  Future<void> Function({bool force})? _onEnsureWebVpnTicket;
+
+  Future<void> Function({bool force})? get onEnsureWebVpnTicket =>
+      _onEnsureWebVpnTicket;
 
   /// 延迟注入续期能力。
   ///
@@ -99,9 +108,13 @@ class SessionDio {
   void attach({
     required SessionRenewer renewer,
     required Future<void> Function() onPersist,
+    Future<void> Function({bool force})? onEnsureWebVpnTicket,
   }) {
     _renewer = renewer;
     _onPersist = onPersist;
+    if (onEnsureWebVpnTicket != null) {
+      _onEnsureWebVpnTicket = onEnsureWebVpnTicket;
+    }
   }
 
   /// 当前 in-flight Dio，首次访问时创建。
@@ -129,13 +142,34 @@ class SessionDio {
       ),
     );
 
+    final controller = proxyController;
+    if (controller != null) {
+      dioInstance.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (reqOptions, handler) =>
+              _rewriteWebVpnRequest(controller, reqOptions, handler),
+        ),
+      );
+    }
+
     // Cookie 双向同步（仅 IO 端；Web 由浏览器或服务端会话头承载）。
     final cookieInterceptor = createCookieInterceptor(cookieJar);
     if (cookieInterceptor != null) {
       dioInstance.interceptors.add(cookieInterceptor);
     }
 
-    // 过期重登：放在 Cookie 拦截器之后，保证重放时已带上新 Cookie。
+    if (controller != null) {
+      dioInstance.interceptors.add(
+        InterceptorsWrapper(
+          onResponse: (response, handler) =>
+              _unwrapWebVpnResponse(controller, response, handler),
+          onError: (error, handler) =>
+              _fallbackWebVpnOnError(controller, error, handler),
+        ),
+      );
+    }
+
+    // 过期重登：放在 Cookie 拦截器与 WebVPN 还原之后，保证重放时已带上新 Cookie。
     if (detectSessionExpiry) {
       dioInstance.interceptors.add(
         InterceptorsWrapper(onResponse: _renewOnExpiryResponse),
@@ -143,6 +177,142 @@ class SessionDio {
     }
 
     return dioInstance;
+  }
+
+  Future<void> _rewriteWebVpnRequest(
+    WebVpnProxyController controller,
+    RequestOptions reqOptions,
+    RequestInterceptorHandler handler,
+  ) async {
+    final originalUri = reqOptions.uri;
+    if (!controller.shouldProxy(originalUri)) {
+      handler.next(reqOptions);
+      return;
+    }
+
+    final ensureTicket = _onEnsureWebVpnTicket;
+    if (!controller.hasWebVpnTicket(cookieJar) && ensureTicket != null) {
+      try {
+        await ensureTicket(force: false);
+      } catch (error) {
+        handler.reject(
+          DioException(
+            requestOptions: reqOptions,
+            error: error,
+            type: DioExceptionType.unknown,
+          ),
+          true,
+        );
+        return;
+      }
+    }
+
+    reqOptions.extra[_originalUriKey] = originalUri;
+    final encodedUri = controller.codec.encode(originalUri);
+    reqOptions.baseUrl = '';
+    reqOptions.path = encodedUri.toString();
+    reqOptions.queryParameters = <String, dynamic>{};
+
+    for (final key in reqOptions.headers.keys.toList()) {
+      final lower = key.toLowerCase();
+      if (lower == 'referer' || lower == 'origin') {
+        final val = reqOptions.headers[key];
+        if (val is String && val.isNotEmpty) {
+          reqOptions.headers[key] = controller.rewriteHeaderUrl(val);
+        }
+      }
+    }
+
+    handler.next(reqOptions);
+  }
+
+  Future<void> _unwrapWebVpnResponse(
+    WebVpnProxyController controller,
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) async {
+    final originalUri = response.requestOptions.extra[_originalUriKey];
+    if (originalUri is! Uri) {
+      handler.next(response);
+      return;
+    }
+
+    final wireUri = response.realUri;
+    final status = response.statusCode ?? 0;
+    final location = response.headers.value('location');
+    final ensureTicket = _onEnsureWebVpnTicket;
+
+    if (status >= 300 &&
+        status < 400 &&
+        location != null &&
+        location.isNotEmpty &&
+        controller.codec.isWebVpnLoginUri(wireUri.resolve(location)) &&
+        response.requestOptions.extra[_webVpnRetriedFlag] != true &&
+        ensureTicket != null &&
+        response.requestOptions.data is! Stream) {
+      try {
+        await ensureTicket(force: true);
+        final retryOptions = response.requestOptions
+          ..baseUrl = ''
+          ..path = originalUri.toString()
+          ..queryParameters = <String, dynamic>{}
+          ..extra[_webVpnRetriedFlag] = true;
+        final replayed = await dio.fetch<dynamic>(retryOptions);
+        handler.resolve(replayed);
+        return;
+      } catch (_) {
+        // Fall through and return the original response.
+      }
+    }
+
+    if (location != null && location.isNotEmpty) {
+      final unwrappedLoc = controller.unwrapLocationHeader(wireUri, location);
+      if (unwrappedLoc != location) {
+        response.headers.set('location', unwrappedLoc);
+      }
+    }
+
+    final unwrappedUri = controller.codec.isWebVpnUri(wireUri)
+        ? controller.codec.decode(wireUri)
+        : (wireUri.host.toLowerCase() == controller.codec.vpnHost.toLowerCase()
+            ? originalUri
+            : wireUri);
+    response.requestOptions.extra[_logicalRealUriKey] = unwrappedUri;
+    if (response.redirects.isEmpty) {
+      response.requestOptions
+        ..baseUrl = ''
+        ..path = unwrappedUri.toString()
+        ..queryParameters = <String, dynamic>{};
+    }
+
+    handler.next(response);
+  }
+
+  Future<void> _fallbackWebVpnOnError(
+    WebVpnProxyController controller,
+    DioException error,
+    ErrorInterceptorHandler handler,
+  ) async {
+    final reqOptions = error.requestOptions;
+    if (reqOptions.extra[_originalUriKey] != null ||
+        reqOptions.data is Stream ||
+        !controller.canAutoFallback(reqOptions.uri) ||
+        !CampusHttpClient.isConnectivityDioException(error)) {
+      handler.next(error);
+      return;
+    }
+
+    controller.activateAutoFallback();
+    try {
+      final ensureTicket = _onEnsureWebVpnTicket;
+      if (ensureTicket != null) {
+        await ensureTicket(force: false);
+      }
+      final replayed = await dio.fetch<dynamic>(reqOptions);
+      handler.resolve(replayed);
+    } catch (_) {
+      handler.next(error);
+    }
   }
 
   Future<Response<dynamic>> _renewOnExpiryResponse(
@@ -262,7 +432,7 @@ class SessionDio {
   /// 只看 URI 会把它们的成功响应判成登录页（实测会导致重登后再次"掉线"）。
   /// 因此 URI 命中登录入口时，还要求响应确实是登录表单或 3xx 跳登录入口。
   static bool looksLikeLoginPage(Response<dynamic> response) {
-    final uri = response.realUri;
+    final uri = logicalRealUri(response);
     final status = response.statusCode ?? 0;
 
     // 1) 未跟随的 3xx：Location 必须指向统一认证登录入口，才算掉线。
@@ -288,8 +458,17 @@ class SessionDio {
     return _casFormMarkers.any(lowered.contains);
   }
 
+  static Uri logicalRealUri(Response<dynamic> response) {
+    final extra = response.requestOptions.extra[_logicalRealUriKey];
+    if (extra is Uri) return extra;
+    return response.realUri;
+  }
+
   /// 标记「这条请求已由重登逻辑重放过」，用于阻断响应拦截器递归。
   static const String _replayedFlag = 'chilleast.session_dio.replayed';
+  static const String _originalUriKey = 'chilleast.webvpn.original_uri';
+  static const String _logicalRealUriKey = 'chilleast.webvpn.logical_real_uri';
+  static const String _webVpnRetriedFlag = 'chilleast.webvpn.retried';
 
   /// 统一认证域上的登录入口白名单。
   static const Set<String> _unifiedAuthHosts = <String>{

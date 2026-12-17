@@ -8,6 +8,7 @@ export 'src/auth/campus_http_client.dart';
 export 'src/auth/campus_session_manager.dart';
 export 'src/auth/cims_login.dart';
 export 'src/auth/portal_identity.dart';
+export 'src/auth/webvpn_proxy_controller.dart';
 export 'src/bootstrap/campus_api.dart';
 export 'src/bootstrap/credential_source.dart'
     if (dart.library.js_interop) 'src/bootstrap/credential_source_stub.dart';
@@ -33,6 +34,7 @@ export 'src/contracts/sunshine_gateway.dart';
 export 'src/contracts/timetable_rules_gateway.dart';
 export 'src/contracts/transaction_gateway.dart';
 export 'src/crypto/dkyw_crypto.dart';
+export 'src/crypto/webvpn_url.dart';
 export 'src/models/campus_bus_models.dart';
 export 'src/models/campus_card_models.dart';
 export 'src/models/classroom_models.dart';

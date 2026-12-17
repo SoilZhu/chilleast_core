@@ -5,6 +5,7 @@ import '../auth/campus_cookie_jar.dart';
 import '../auth/campus_http_client.dart';
 import '../auth/campus_session_manager.dart';
 import '../auth/portal_identity.dart';
+import '../auth/webvpn_proxy_controller.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_bus_gateway.dart';
 import '../contracts/campus_card_gateway.dart';
@@ -65,16 +66,19 @@ class CampusApi {
     SessionDioOptions dioOptions = const SessionDioOptions(),
     CampusCookieJar? cookieJar,
     CampusHttpClient? httpClient,
+    WebVpnProxyController? proxyController,
     Duration? sessionTtl,
     this.onSessionRenewed,
     bool detectSessionExpiry = true,
   })  : _logger = logger,
-        _dioOptions = dioOptions {
+        _dioOptions = dioOptions,
+        proxyController = proxyController ?? WebVpnProxyController(logger: logger) {
     final jar = cookieJar ?? CampusCookieJar();
     // 先建 SessionDio 的占位（renewer 稍后绑定），避免构造环。
     _sessionDio = _SessionDioHolder(
       cookieJar: jar,
       options: dioOptions,
+      proxyController: this.proxyController,
       logger: logger,
       detectSessionExpiry: detectSessionExpiry,
     );
@@ -85,17 +89,20 @@ class CampusApi {
       cookieJar: jar,
       keyValueStore: keyValueStore,
       logger: logger,
+      proxyController: this.proxyController,
       sessionTtl: sessionTtl,
     );
     _sessionDio.bind(
       renewer: CampusSessionRenewer(sessionManager, logger: logger),
       onPersist: sessionManager.persistCookies,
+      onEnsureWebVpnTicket: sessionManager.ensureWebVpnSession,
     );
   }
 
   final KeyValueStore keyValueStore;
   final CampusLogger? _logger;
   final SessionDioOptions _dioOptions;
+  final WebVpnProxyController proxyController;
 
   /// 构造时使用的 Dio 装配选项（超时、UA 等）。
   ///
@@ -316,11 +323,13 @@ class _SessionDioHolder {
   _SessionDioHolder({
     required CampusCookieJar cookieJar,
     required SessionDioOptions options,
+    required WebVpnProxyController proxyController,
     required CampusLogger? logger,
     required bool detectSessionExpiry,
   }) : instance = SessionDio(
           cookieJar: cookieJar,
           options: options,
+          proxyController: proxyController,
           logger: logger,
           detectSessionExpiry: detectSessionExpiry,
         );
@@ -330,8 +339,13 @@ class _SessionDioHolder {
   void bind({
     required SessionRenewer renewer,
     required Future<void> Function() onPersist,
+    required Future<void> Function({bool force}) onEnsureWebVpnTicket,
   }) {
-    instance.attach(renewer: renewer, onPersist: onPersist);
+    instance.attach(
+      renewer: renewer,
+      onPersist: onPersist,
+      onEnsureWebVpnTicket: onEnsureWebVpnTicket,
+    );
   }
 }
 

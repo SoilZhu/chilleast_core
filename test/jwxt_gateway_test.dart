@@ -68,10 +68,15 @@ void main() {
           <td></td><td></td><td></td><td></td>
         </tr>
       </table>
+      <table id="dataTables">
+        <tr><th colspan="9">无课表课程</th></tr>
+        <tr><th>序号</th><th>上课班级</th><th>课程编号</th><th>课程名称</th><th>授课教师</th><th>排课人数</th><th>选课人数</th><th>课程性质</th><th>课程属性</th></tr>
+        <tr><th>1</th><td>计科26-1</td><td>B692J10004</td><td>电子技术课程设计</td><td>罗老师</td><td>100</td><td>98</td><td>专业必修课</td><td>必修</td></tr>
+      </table>
       ''';
 
       final entries = JwxtHtmlParser.parsePersonalTimetable(html);
-      expect(entries, hasLength(3));
+      expect(entries, hasLength(4));
       expect(entries[0].dayOfWeek, 1);
       expect(entries[0].courseName, '高等数学A');
       expect(entries[0].teacher, '张老师');
@@ -81,6 +86,10 @@ void main() {
       expect(entries[1].courseName, '大学物理A2');
       expect(entries[2].dayOfWeek, 3);
       expect(entries[2].courseName, '线性代数');
+      expect(entries[3].dayOfWeek, 0);
+      expect(entries[3].rowLabel, '无课表课程');
+      expect(entries[3].courseName, '电子技术课程设计');
+      expect(entries[3].teacher, '罗老师');
     });
 
     test('parseMatrixTimetable parses class/teacher/classroom/course matrices', () {
@@ -143,15 +152,27 @@ void main() {
       expect(courses.first.examScore, '90');
 
       const programHtml = '''
-      <table id="dataList"><tr><td>一、培养目标</td></tr><tr><td>培养高素质人才</td></tr></table>
-      <table id="mxh"><tr><th>课程体系</th><th>学分</th></tr><tr><td>通识必修</td><td>32</td></tr></table>
+      <table id="dataList">
+        <tr><td>一、培养目标：培养高素质人才</td></tr>
+        <tr><td>三、课程设置总表
+          <table id="mxh">
+            <tr><th>课程体系</th><th>课程编号</th><th>课程名称</th><th>完成情况</th><th>课程性质</th><th>课程属性</th><th>学分</th><th>讲课学时</th><th>实践学时</th><th>线上学时</th><th>实验学时</th><th>总学时</th><th>开设学期</th></tr>
+            <tr><td>必修 (应修 148 / 已修 98.25)</td><td>B621L10005</td><td>中国近现代史纲要</td><td>已修(91)</td><td>公共必修课</td><td>必修</td><td>3</td><td>48</td><td>0</td><td>0</td><td>0</td><td>48</td><td>1</td></tr>
+            <tr><td>B451L02100</td><td>高等数学A1</td><td>已修(80)</td><td>公共必修课</td><td>必修</td><td>5</td><td>80</td><td>0</td><td>0</td><td>0</td><td>80</td><td>1</td></tr>
+            <tr><td>小计</td><td>8</td><td>128</td><td>0</td><td>0</td><td>0</td><td>128</td><td></td></tr>
+          </table>
+        </td></tr>
+      </table>
       ''';
       final program = JwxtHtmlParser.parseTrainingProgram(programHtml);
-      expect(program.sections, ['一、培养目标', '培养高素质人才']);
-      expect(program.curriculumRows, [
-        ['课程体系', '学分'],
-        ['通识必修', '32'],
-      ]);
+      expect(program.objectives, ['一、培养目标：培养高素质人才']);
+      expect(program.groups, hasLength(1));
+      expect(program.groups.first.title, '必修 (应修 148 / 已修 98.25)');
+      expect(program.groups.first.summaryCredits, '8');
+      expect(program.groups.first.courses, hasLength(2));
+      expect(program.groups.first.courses.first.courseName, '中国近现代史纲要');
+      expect(program.groups.first.courses.first.completionStatus, '已修(91)');
+      expect(program.groups.first.courses.last.courseName, '高等数学A1');
     });
 
     test('parseAjaxOptions and parseSectionCount parse JSON responses', () {

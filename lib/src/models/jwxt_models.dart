@@ -350,14 +350,66 @@ class JwxtTrainingPlanCourse {
   final String examScore;
 }
 
+/// A course row inside a training program curriculum group (`/jsxsd/pyfa/topyfamx`).
+@immutable
+class JwxtTrainingProgramCourse {
+  const JwxtTrainingProgramCourse({
+    required this.courseCode,
+    required this.courseName,
+    this.completionStatus = '',
+    this.courseNature = '',
+    this.courseAttribute = '',
+    this.credits = '',
+    this.lectureHours = '',
+    this.practiceHours = '',
+    this.onlineHours = '',
+    this.labHours = '',
+    this.totalHours = '',
+    this.semester = '',
+  });
+
+  final String courseCode;
+  final String courseName;
+  final String completionStatus;
+  final String courseNature;
+  final String courseAttribute;
+  final String credits;
+  final String lectureHours;
+  final String practiceHours;
+  final String onlineHours;
+  final String labHours;
+  final String totalHours;
+  final String semester;
+}
+
+/// A curriculum group (e.g. `必修 (应修 148 / 已修 98.25)`) in `/jsxsd/pyfa/topyfamx`.
+@immutable
+class JwxtTrainingProgramGroup {
+  const JwxtTrainingProgramGroup({
+    required this.title,
+    required this.courses,
+    this.summaryCredits = '',
+    this.summaryTotalHours = '',
+  });
+
+  final String title;
+  final List<JwxtTrainingProgramCourse> courses;
+  final String summaryCredits;
+  final String summaryTotalHours;
+}
+
 /// Parsed training program overview from `/jsxsd/pyfa/topyfamx`.
 @immutable
 class JwxtTrainingProgram {
   const JwxtTrainingProgram({
     required this.sections,
     required this.curriculumRows,
+    this.objectives = const [],
+    this.groups = const [],
   });
 
   final List<String> sections;
   final List<List<String>> curriculumRows;
+  final List<String> objectives;
+  final List<JwxtTrainingProgramGroup> groups;
 }

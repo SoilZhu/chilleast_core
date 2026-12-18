@@ -62,7 +62,10 @@ abstract interface class JwxtGateway {
   Future<JwxtTrainingProgram> fetchTrainingProgram();
 
   /// Fetches training plan execution courses (`/jsxsd/pyfa/pyfa_query`).
+  ///
+  /// Pass `''` for all courses (default), `'yxwx'` for required-not-taken, or
+  /// `'yxwjg'` for taken-but-failed.
   Future<List<JwxtTrainingPlanCourse>> fetchTrainingPlanExecution({
-    String select = 'yxwx',
+    String select = '',
   });
 }

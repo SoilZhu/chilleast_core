@@ -11,6 +11,9 @@ class CampusEndpoints {
       '$ssoBaseUrl/portal/user/fetchCurrentUserInfo';
   static const String ssoPortalCasLoginUrl = '$ssoBaseUrl/portal/auth/casLogin';
 
+  static const String webvpnBaseUrl = 'https://webvpn.hunau.edu.cn';
+  static const String webvpnLoginUrl = '$webvpnBaseUrl/login?cas_login=true';
+
   static const String portalBaseUrl = 'https://portal.hunau.edu.cn';
   static const String portalLoginUrl = '$portalBaseUrl/login';
   static const String portalIndexUrl = '$portalBaseUrl/index';
@@ -38,6 +41,12 @@ class CampusEndpoints {
   static const String finServBaseUrl = 'https://fin-serv.hunau.edu.cn';
   static const String sunBaseUrl = 'https://sun.hunau.edu.cn';
   static const String dormitoryBaseUrl = 'https://gy.hunau.edu.cn';
+
+  // Qiangzhi PC Academic System (JWXT)
+  static const String jwxtBaseUrl = 'http://jwxt.hunau.edu.cn';
+  static const String jwxtJsxsdBaseUrl = '$jwxtBaseUrl/jsxsd';
+  static const String jwxtSsoUrl = '$jwxtJsxsdBaseUrl/sso.jsp';
+  static const String jwxtMainUrl = '$jwxtJsxsdBaseUrl/framework/xsMainV.jsp';
 
   // Hosts that may emit http:// Location headers requiring HTTPS upgrade.
   static const List<String> defaultUpgradeInsecureHosts = [

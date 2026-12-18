@@ -9,6 +9,7 @@ import 'campus_cookie_jar.dart';
 import 'campus_endpoints.dart';
 import 'io_error_classifier_stub.dart'
     if (dart.library.io) 'io_error_classifier_io.dart';
+import 'webvpn_proxy_controller.dart';
 
 /// Optional per-hop URI guard; returning `false` aborts the request.
 typedef CampusHostGuard = bool Function(Uri uri);
@@ -64,6 +65,8 @@ class CampusHttpClient {
     Dio? dio,
     CampusCookieJar? cookieJar,
     CampusLogger? logger,
+    this.proxyController,
+    this.onEnsureWebVpnTicket,
     this.defaultUserAgent = CampusEndpoints.defaultMobileUserAgent,
     this.defaultUpgradeInsecureHosts =
         CampusEndpoints.defaultUpgradeInsecureHosts,
@@ -74,6 +77,8 @@ class CampusHttpClient {
   final Dio _dio;
   final CampusCookieJar cookieJar;
   final CampusLogger? _logger;
+  final WebVpnProxyController? proxyController;
+  Future<void> Function({bool force})? onEnsureWebVpnTicket;
   final String defaultUserAgent;
   final List<String> defaultUpgradeInsecureHosts;
 
@@ -293,46 +298,39 @@ class CampusHttpClient {
       if (currentReferer != null && !_hasHeader(reqHeaders, 'Referer')) {
         reqHeaders['Referer'] = currentReferer.toString();
       }
-      final cookieHeader = cookieJar.cookieHeaderFor(currentUri);
-      if (cookieHeader != null && !_hasHeader(reqHeaders, 'Cookie')) {
-        reqHeaders['Cookie'] = cookieHeader;
-      }
 
-      final Response<List<int>> response;
-      onHopStart?.call(currentMethod, currentUri);
-      try {
-        response = await _dio.requestUri<List<int>>(
-          currentUri,
-          data: currentBody,
-          cancelToken: cancelToken,
-          options: Options(
-            method: currentMethod,
-            contentType: currentContentType,
-            headers: reqHeaders,
-            followRedirects: false,
-            validateStatus: (_) => true,
-            responseType: ResponseType.bytes,
-            receiveTimeout: timeout,
-            sendTimeout: timeout,
-          ),
-        );
-      } on DioException catch (error) {
-        throw _mapDioException(error, currentUri);
-      }
+      final hopResult = await _executeHopWithProxy(
+        method: currentMethod,
+        logicalUri: currentUri,
+        body: currentBody,
+        contentType: currentContentType,
+        baseHeaders: reqHeaders,
+        onHopStart: onHopStart,
+        timeout: timeout,
+        cancelToken: cancelToken,
+      );
 
-      final setCookies = response.headers['set-cookie'] ?? const [];
-      cookieJar.absorbFromResponse(currentUri, setCookies);
+      final response = hopResult.response;
+      final wireUri = hopResult.wireUri;
+      final usedProxy = hopResult.usedProxy;
 
       final status = response.statusCode ?? 0;
       onHopComplete?.call(currentMethod, currentUri, status);
       final rawBytes = Uint8List.fromList(response.data ?? const <int>[]);
-      final responseHeaders = response.headers.map;
+      final responseHeaders = _unwrapProxyResponseHeaders(
+        response.headers.map,
+        wireUri: wireUri,
+        usedProxy: usedProxy,
+      );
 
       if (!followRedirects || !isRedirectStatus(status)) {
         final contentTypeHeader = _firstHeader(responseHeaders, 'content-type');
+        final logicalFinalUri = proxyController != null
+            ? proxyController!.unwrapUri(currentUri)
+            : currentUri;
         return CampusHttpResponse(
           statusCode: status,
-          finalUri: currentUri,
+          finalUri: logicalFinalUri,
           headers: responseHeaders,
           body: decodeBody(rawBytes, contentTypeHeader),
           rawBytes: rawBytes,
@@ -381,6 +379,152 @@ class CampusHttpClient {
       '重定向次数超出限制（$maxRedirects）',
       'too_many_redirects',
     );
+  }
+
+  Future<({Response<List<int>> response, Uri wireUri, bool usedProxy})>
+      _executeHopWithProxy({
+    required String method,
+    required Uri logicalUri,
+    required Object? body,
+    required String? contentType,
+    required Map<String, dynamic> baseHeaders,
+    required void Function(String method, Uri uri)? onHopStart,
+    required Duration? timeout,
+    required CancelToken? cancelToken,
+  }) async {
+    final controller = proxyController;
+    var useProxy = controller?.shouldProxy(logicalUri) ?? false;
+    var retriedTicket = false;
+
+    while (true) {
+      if (useProxy &&
+          controller != null &&
+          !controller.hasWebVpnTicket(cookieJar) &&
+          onEnsureWebVpnTicket != null) {
+        await onEnsureWebVpnTicket!(force: false);
+      }
+
+      final wireUri = (useProxy && controller != null)
+          ? controller.codec.encode(logicalUri)
+          : logicalUri;
+
+      final reqHeaders = Map<String, dynamic>.from(baseHeaders);
+      if (useProxy && controller != null) {
+        _rewriteHeaderIfPresent(reqHeaders, 'Referer', controller.rewriteHeaderUrl);
+        _rewriteHeaderIfPresent(reqHeaders, 'Origin', controller.rewriteHeaderUrl);
+      }
+      final cookieHeader = cookieJar.cookieHeaderFor(wireUri);
+      if (cookieHeader != null && !_hasHeader(reqHeaders, 'Cookie')) {
+        reqHeaders['Cookie'] = cookieHeader;
+      }
+
+      onHopStart?.call(method, logicalUri);
+      final Response<List<int>> response;
+      try {
+        response = await _dio.requestUri<List<int>>(
+          wireUri,
+          data: body,
+          cancelToken: cancelToken,
+          options: Options(
+            method: method,
+            contentType: contentType,
+            headers: reqHeaders,
+            followRedirects: false,
+            validateStatus: (_) => true,
+            responseType: ResponseType.bytes,
+            receiveTimeout: timeout,
+            sendTimeout: timeout,
+          ),
+        );
+      } on DioException catch (error) {
+        if (!useProxy &&
+            controller != null &&
+            controller.canAutoFallback(logicalUri) &&
+            isConnectivityDioException(error)) {
+          controller.activateAutoFallback();
+          useProxy = true;
+          continue;
+        }
+        throw _mapDioException(error, logicalUri);
+      }
+
+      final setCookies = response.headers['set-cookie'] ?? const [];
+      cookieJar.absorbFromResponse(wireUri, setCookies);
+
+      final status = response.statusCode ?? 0;
+      if (useProxy &&
+          controller != null &&
+          !retriedTicket &&
+          isRedirectStatus(status) &&
+          onEnsureWebVpnTicket != null) {
+        final location = response.headers.value('location');
+        if (location != null &&
+            controller.codec.isWebVpnLoginUri(wireUri.resolve(location))) {
+          retriedTicket = true;
+          await onEnsureWebVpnTicket!(force: true);
+          continue;
+        }
+      }
+
+      return (response: response, wireUri: wireUri, usedProxy: useProxy);
+    }
+  }
+
+  Map<String, List<String>> _unwrapProxyResponseHeaders(
+    Map<String, List<String>> headers, {
+    required Uri wireUri,
+    required bool usedProxy,
+  }) {
+    final controller = proxyController;
+    if (!usedProxy || controller == null) return headers;
+
+    final copy = <String, List<String>>{};
+    for (final entry in headers.entries) {
+      if (entry.key.toLowerCase() == 'location') {
+        copy[entry.key] = entry.value
+            .map((loc) => controller.unwrapLocationHeader(wireUri, loc))
+            .toList(growable: false);
+      } else {
+        copy[entry.key] = entry.value;
+      }
+    }
+    return copy;
+  }
+
+  static void _rewriteHeaderIfPresent(
+    Map<String, dynamic> headers,
+    String targetName,
+    String Function(String) transform,
+  ) {
+    final lower = targetName.toLowerCase();
+    for (final key in headers.keys.toList()) {
+      if (key.toLowerCase() == lower) {
+        final val = headers[key];
+        if (val is String && val.isNotEmpty) {
+          headers[key] = transform(val);
+        }
+      }
+    }
+  }
+
+  /// Returns `true` when [error] represents a network/transport reachability
+  /// failure (timeout, DNS/socket unreachable, connection refused) suitable for
+  /// triggering WebVPN auto-fallback.
+  static bool isConnectivityDioException(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.connectionError:
+        return true;
+      case DioExceptionType.unknown:
+        return classifyIoError(error.error) != null;
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.badResponse:
+      case DioExceptionType.cancel:
+      case DioExceptionType.badCertificate:
+      default:
+        return false;
+    }
   }
 
   /// Closes the underlying [Dio] client.

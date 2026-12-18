@@ -5,8 +5,10 @@ import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 import 'auth_gateway.dart';
 import 'campus_cookie_jar.dart';
+import 'campus_endpoints.dart';
 import 'campus_http_client.dart';
 import 'portal_identity.dart';
+import 'webvpn_proxy_controller.dart';
 
 /// Orchestrates pure-Dart campus authentication, cookie persistence, subsystem
 /// CAS ticket exchange, YDJWXT OAuth tokens, and singleflight re-login.
@@ -18,6 +20,7 @@ class CampusSessionManager {
     CampusCookieJar? cookieJar,
     KeyValueStore? keyValueStore,
     CampusLogger? logger,
+    this.proxyController,
     this.cookieStorageKey = defaultCookieStorageKey,
     this.sessionTtl,
   })  : _authGateway = authGateway,
@@ -26,7 +29,12 @@ class CampusSessionManager {
         _logger = logger,
         cookieJar = cookieJar ?? httpClient?.cookieJar ?? CampusCookieJar() {
     this.httpClient = httpClient ??
-        CampusHttpClient(cookieJar: this.cookieJar, logger: logger);
+        CampusHttpClient(
+          cookieJar: this.cookieJar,
+          logger: logger,
+          proxyController: proxyController,
+        );
+    this.httpClient.onEnsureWebVpnTicket ??= ensureWebVpnSession;
   }
 
   static const String defaultCookieStorageKey = 'chilleast_core.session_cookies';
@@ -37,6 +45,7 @@ class CampusSessionManager {
   final CampusLogger? _logger;
   final String cookieStorageKey;
   final Duration? sessionTtl;
+  final WebVpnProxyController? proxyController;
 
   final CampusCookieJar cookieJar;
   late final CampusHttpClient httpClient;
@@ -357,6 +366,85 @@ class CampusSessionManager {
         extractJwtExpiry(token) ?? DateTime.now().add(const Duration(hours: 3));
     await persistCookies();
     return token;
+  }
+
+  /// Acquires or refreshes the WebVPN session ticket (`wengine_vpn_ticket...`)
+  /// using the direct SSO (`TGC`) session, coalescing concurrent callers.
+  Future<void> ensureWebVpnSession({bool force = false}) async {
+    final controller = proxyController;
+    Future<void> run() => _ensureWebVpnSessionInternal(forceAuth: force);
+    if (controller != null) {
+      await controller.ensureTicket(
+        run,
+        cookieJar: cookieJar,
+        force: force,
+      );
+    } else {
+      await run();
+    }
+  }
+
+  Future<void> _ensureWebVpnSessionInternal({bool forceAuth = false}) async {
+    await ensureAuthenticated(force: forceAuth);
+
+    final vpnBase = Uri.parse(CampusEndpoints.webvpnBaseUrl);
+    final vpnLoginCas = Uri.parse(CampusEndpoints.webvpnLoginUrl);
+    final ssoTicketReq = Uri.parse(CampusEndpoints.ssoLoginUrl).replace(
+      queryParameters: {'service': vpnLoginCas.toString()},
+    );
+
+    // Hit /login once without following redirects so WebVPN can issue an
+    // initial ticket cookie if none exists yet.
+    if (!cookieJar.hasCookie(
+      vpnBase.host,
+      WebVpnProxyController.ticketCookieName,
+    )) {
+      await httpClient.get(
+        vpnBase.resolve('/login'),
+        followRedirects: false,
+      );
+    }
+
+    var ssoRes = await httpClient.get(ssoTicketReq, followRedirects: false);
+    if (ssoRes.statusCode == 200) {
+      // SSO TGC expired; force a singleflight re-login and retry once.
+      await ensureAuthenticated(force: true);
+      ssoRes = await httpClient.get(ssoTicketReq, followRedirects: false);
+    }
+
+    final location = ssoRes.headerValue('location');
+    final ticket = location == null || location.isEmpty
+        ? null
+        : ssoTicketReq.resolve(location).queryParameters['ticket'];
+    if (!CampusHttpClient.isRedirectStatus(ssoRes.statusCode) ||
+        ticket == null ||
+        ticket.isEmpty) {
+      throw const SessionExpiredException(
+        '无法从统一认证获取 WebVPN 登录票据',
+      );
+    }
+
+    final callbackUri = vpnLoginCas.replace(
+      queryParameters: {
+        ...vpnLoginCas.queryParameters,
+        'ticket': ticket,
+      },
+    );
+    await httpClient.get(
+      callbackUri,
+      followRedirects: true,
+      maxRedirects: 10,
+    );
+
+    if (!cookieJar.hasCookie(
+      vpnBase.host,
+      WebVpnProxyController.ticketCookieName,
+    )) {
+      throw const SessionExpiredException(
+        'WebVPN 门票激活失败（未收到有效票据 Cookie）',
+      );
+    }
+    await persistCookies();
   }
 
   Future<bool> _restoreCookiesFromStore() async {

@@ -313,6 +313,17 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
     }
   }
 
+  @override
+  Future<void> stopMessage({required String taskId}) async {
+    final trimmed = taskId.trim();
+    if (trimmed.isEmpty) return;
+    final headers = await _authHeaders();
+    await _dio.post<dynamic>(
+      '$baseUrl/api/chat-messages/$trimmed/stop',
+      options: Options(headers: headers),
+    );
+  }
+
   /// Parses a single SSE line from Dify `/api/chat-messages`.
   ///
   /// Returns `null` for blank lines, comments, or non-data lines.

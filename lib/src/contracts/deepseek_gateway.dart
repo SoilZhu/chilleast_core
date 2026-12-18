@@ -30,4 +30,7 @@ abstract interface class DeepSeekGateway {
     String conversationId = '',
     String? parentMessageId,
   });
+
+  /// Requests the server to stop an in-flight streaming response.
+  Future<void> stopMessage({required String taskId});
 }

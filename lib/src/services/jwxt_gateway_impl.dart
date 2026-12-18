@@ -280,12 +280,14 @@ class JwxtGatewayImpl implements JwxtGateway {
 
   @override
   Future<List<JwxtTrainingPlanCourse>> fetchTrainingPlanExecution({
-    String select = 'yxwx',
+    String select = '',
   }) async {
-    final res = await _postForm(
-      '/pyfa/pyfa_query',
-      fields: <String, String>{'select': select},
-    );
+    final res = select.isEmpty
+        ? await _get('/pyfa/pyfa_query')
+        : await _postForm(
+            '/pyfa/pyfa_query',
+            fields: <String, String>{'select': select},
+          );
     return JwxtHtmlParser.parseTrainingPlanExecution(
       _requireBody(res, '/pyfa/pyfa_query'),
     );

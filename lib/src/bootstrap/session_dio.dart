@@ -233,6 +233,32 @@ class SessionDio {
   ) async {
     final originalUri = response.requestOptions.extra[_originalUriKey];
     if (originalUri is! Uri) {
+      // Auto-fallback to WebVPN when a direct campus host returns HTTP 483
+      // (HUNAU campus-network gateway intercept for off-campus clients).
+      final status = response.statusCode ?? 0;
+      if (status == 483 &&
+          response.requestOptions.extra['chilleast.webvpn.483_retried'] != true &&
+          response.requestOptions.data is! Stream &&
+          controller.canAutoFallback(response.requestOptions.uri)) {
+        logger?.call(
+          CampusLogLevel.info,
+          'SessionDio: HTTP 483 on ${response.requestOptions.uri.host}, falling back to WebVPN',
+        );
+        controller.activateAutoFallback();
+        try {
+          final ensureTicket = _onEnsureWebVpnTicket;
+          if (ensureTicket != null) {
+            await ensureTicket(force: false);
+          }
+          final retryOptions = response.requestOptions
+            ..extra['chilleast.webvpn.483_retried'] = true;
+          final replayed = await dio.fetch<dynamic>(retryOptions);
+          handler.resolve(replayed);
+          return;
+        } catch (_) {
+          // Fall through and return the original 483 response.
+        }
+      }
       handler.next(response);
       return;
     }
@@ -242,14 +268,24 @@ class SessionDio {
     final location = response.headers.value('location');
     final ensureTicket = _onEnsureWebVpnTicket;
 
-    if (status >= 300 &&
+    final isWebVpnLoginRedirect = status >= 300 &&
         status < 400 &&
         location != null &&
         location.isNotEmpty &&
-        controller.codec.isWebVpnLoginUri(wireUri.resolve(location)) &&
+        controller.codec.isWebVpnLoginUri(wireUri.resolve(location));
+    final landedOnWebVpnCasLogin = status == 200 &&
+        wireUri.path.contains('/cas/login') &&
+        (wireUri.queryParameters['service']?.contains(controller.codec.vpnHost) ??
+            false);
+
+    if ((isWebVpnLoginRedirect || landedOnWebVpnCasLogin) &&
         response.requestOptions.extra[_webVpnRetriedFlag] != true &&
         ensureTicket != null &&
         response.requestOptions.data is! Stream) {
+      logger?.call(
+        CampusLogLevel.info,
+        'SessionDio: WebVPN login redirect detected, refreshing ticket for ${originalUri.host}',
+      );
       try {
         await ensureTicket(force: true);
         final retryOptions = response.requestOptions

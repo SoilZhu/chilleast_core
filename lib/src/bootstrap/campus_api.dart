@@ -12,8 +12,10 @@ import '../contracts/campus_card_gateway.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/cloudisk_backup_gateway.dart';
 import '../contracts/cloudisk_gateway.dart';
+import '../contracts/deepseek_gateway.dart';
 import '../contracts/dormitory_gateway.dart';
 import '../contracts/electricity_gateway.dart';
+import '../contracts/email_apply_gateway.dart';
 import '../contracts/host_ports.dart';
 import '../contracts/hot_water_gateway.dart';
 import '../contracts/jwxt_gateway.dart';
@@ -28,8 +30,10 @@ import '../services/campus_card_gateway_impl.dart';
 import '../services/classroom_gateway_impl.dart';
 import '../services/cloudisk_backup_gateway_impl.dart';
 import '../services/cloudisk_gateway_impl.dart';
+import '../services/deepseek_gateway_impl.dart';
 import '../services/dormitory_gateway_impl.dart';
 import '../services/electricity_gateway_impl.dart';
+import '../services/email_apply_gateway_impl.dart';
 import '../services/exam_gateway_impl.dart';
 import '../services/homework_gateway_impl.dart';
 import '../services/hot_water_gateway_impl.dart';
@@ -279,6 +283,17 @@ class CampusApi {
   );
 
   late final CampusBusGateway campusBus = CampusBusGatewayImpl(
+    logger: _logger,
+  );
+
+  late final EmailApplyGateway emailApply = EmailApplyGatewayImpl(
+    dio: sessionDio.dio,
+    logger: _logger,
+  );
+
+  late final DeepSeekGateway deepseek = DeepSeekGatewayImpl(
+    dio: sessionDio.dio,
+    keyValueStore: keyValueStore,
     logger: _logger,
   );
 

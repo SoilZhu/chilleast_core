@@ -393,6 +393,11 @@ class CampusSessionManager {
       queryParameters: {'service': vpnLoginCas.toString()},
     );
 
+    if (forceAuth) {
+      // Clear stale WebVPN session cookies so WebVPN issues a fresh ticket.
+      cookieJar.deleteHost(vpnBase.host);
+    }
+
     // Hit /login once without following redirects so WebVPN can issue an
     // initial ticket cookie if none exists yet.
     if (!cookieJar.hasCookie(

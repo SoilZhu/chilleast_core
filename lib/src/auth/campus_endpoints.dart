@@ -42,6 +42,12 @@ class CampusEndpoints {
   static const String sunBaseUrl = 'https://sun.hunau.edu.cn';
   static const String dormitoryBaseUrl = 'https://gy.hunau.edu.cn';
 
+  // Qiangzhi PC Academic System (JWXT)
+  static const String jwxtBaseUrl = 'http://jwxt.hunau.edu.cn';
+  static const String jwxtJsxsdBaseUrl = '$jwxtBaseUrl/jsxsd';
+  static const String jwxtSsoUrl = '$jwxtJsxsdBaseUrl/sso.jsp';
+  static const String jwxtMainUrl = '$jwxtJsxsdBaseUrl/framework/xsMainV.jsp';
+
   // Hosts that may emit http:// Location headers requiring HTTPS upgrade.
   static const List<String> defaultUpgradeInsecureHosts = [
     'portal.hunau.edu.cn',

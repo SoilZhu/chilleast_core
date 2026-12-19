@@ -50,10 +50,16 @@ class EhallRpcClient {
       SingleFlightCoordinator(
     establishSession: ({required bool force}) =>
         _establishSession(forceRefresh: force),
-    onInvalidate: () => _cachedAuthUser = null,
+    onInvalidate: () {
+      _cachedAuthUser = null;
+      _lastAuthVerified = false;
+    },
   );
 
-  void invalidateSession() => _sessionCoordinator.reset();
+  void invalidateSession() {
+    _lastSessionEstablishedAt = null;
+    _sessionCoordinator.reset();
+  }
 
   /// Ensures an active ehall `sid` session and returns the user payload.
   Future<Map<String, dynamic>> ensureSession({bool forceRefresh = false}) async {
@@ -84,15 +90,22 @@ class EhallRpcClient {
     List<dynamic>? params, {
     String? referer,
     bool ensureSessionFirst = true,
-  }) {
+  }) async {
     if (!ensureSessionFirst) {
       return _rpcWithResponseRaw(method, params, referer: referer);
     }
-    return _sessionCoordinator.runWithSessionRetry(
-      () => _rpcWithResponseRaw(method, params, referer: referer),
-      shouldRetryError: (error) =>
-          _isUnauthorizedError(error) && _lastAuthVerified,
-    );
+    try {
+      return await _sessionCoordinator.runWithSessionRetry(
+        () => _rpcWithResponseRaw(method, params, referer: referer),
+        shouldRetryError: (error) =>
+            _isUnauthorizedError(error) && _lastAuthVerified,
+      );
+    } catch (error) {
+      if (_isUnauthorizedError(error)) {
+        invalidateSession();
+      }
+      rethrow;
+    }
   }
 
   bool _lastAuthVerified = false;
@@ -104,15 +117,22 @@ class EhallRpcClient {
     required List<int> bytes,
     String? contentType,
   }) async {
-    return _sessionCoordinator.runWithSessionRetry(
-      () => _uploadFileRaw(
-        instance: instance,
-        filename: filename,
-        bytes: bytes,
-        contentType: contentType,
-      ),
-      shouldRetryError: _isUnauthorizedError,
-    );
+    try {
+      return await _sessionCoordinator.runWithSessionRetry(
+        () => _uploadFileRaw(
+          instance: instance,
+          filename: filename,
+          bytes: bytes,
+          contentType: contentType,
+        ),
+        shouldRetryError: _isUnauthorizedError,
+      );
+    } catch (error) {
+      if (_isUnauthorizedError(error)) {
+        invalidateSession();
+      }
+      rethrow;
+    }
   }
 
   Future<void> _establishSession({required bool forceRefresh}) async {
@@ -185,7 +205,13 @@ class EhallRpcClient {
       'ehall loginRelax ok (userKeys=${result.keys.length}, '
       'setCookieNames=$setCookieNames, authenticatedAfter=$_lastAuthVerified)',
     );
-    _cachedAuthUser = check ?? result;
+    if (check == null) {
+      throw AuthorizationException(
+        '办事大厅登录态校验失败（cookies=$setCookieNames），请尝试重新登录',
+        '401',
+      );
+    }
+    _cachedAuthUser = check;
     _lastSessionEstablishedAt = DateTime.now();
   }
 

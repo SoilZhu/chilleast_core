@@ -580,6 +580,7 @@ class EhallGatewayImpl implements EhallGateway {
     String formId = '';
     String recordType = '';
     var components = const <EhallFormComponent>[];
+    var relationship = const <String, Map<String, String>>{};
     if (formResult is List && formResult.isNotEmpty && formResult.first is Map) {
       final first = Map<String, dynamic>.from(formResult.first as Map);
       formId = (first['widgetId'] ?? '').toString();
@@ -590,6 +591,7 @@ class EhallGatewayImpl implements EhallGateway {
         recordType = ciType;
       }
       components = parseConstructDataComponents(first['constructData']);
+      relationship = parseConstructDataRelationship(first['constructData']);
     }
 
     final actionsRaw = nodeId.isNotEmpty
@@ -618,12 +620,23 @@ class EhallGatewayImpl implements EhallGateway {
             .toList(growable: false)
         : const <EhallFormTrigger>[];
 
-    // Pre-populate apply user & common identity fields from authenticated user.
+    // Pre-populate apply user & fields declared by `constructData.relationship`.
+    final resolvedLabels = <String, String>{};
     final values = _buildInitialValues(
       recordId: recordId,
       recordType: recordType,
       auth: auth,
       components: components,
+      relationship: relationship,
+      resolvedLabels: resolvedLabels,
+    );
+
+    // Resolve display names for any `reference` / `referencetree` fields that
+    // already hold an ID but lack a human-readable label.
+    await _resolveReferenceLabels(
+      components: components,
+      values: values,
+      resolvedLabels: resolvedLabels,
     );
 
     // Preload lookup options for lookup/radiogroup/checkbox fields.
@@ -665,6 +678,8 @@ class EhallGatewayImpl implements EhallGateway {
       values: values,
       authUser: auth,
       lookups: lookups,
+      relationship: relationship,
+      resolvedLabels: resolvedLabels,
     );
 
     // Execute `init` rule if declared by `getTriggerList`.
@@ -692,6 +707,8 @@ class EhallGatewayImpl implements EhallGateway {
           values: applied.values,
           authUser: state.authUser,
           lookups: state.lookups,
+          relationship: state.relationship,
+          resolvedLabels: state.resolvedLabels,
         );
       } catch (e) {
         _logger?.call(
@@ -756,6 +773,44 @@ class EhallGatewayImpl implements EhallGateway {
           .toList(growable: false);
     }
     return const [];
+  }
+
+  @override
+  Future<Map<String, String>> fetchCiDisplayNames({
+    required String ciTypeId,
+    required List<String> ids,
+  }) async {
+    final cleanIds = ids.where((id) => id.trim().isNotEmpty).toSet().toList();
+    if (ciTypeId.isEmpty || cleanIds.isEmpty) return const {};
+    final result = await _client.rpc('/v2/cmdb/ci/list', [
+      ciTypeId,
+      {
+        'filter': {
+          'attribute': {
+            'and': [
+              {
+                'simple': {
+                  'name': 'id',
+                  'operator': 'in',
+                  'value': cleanIds,
+                },
+              },
+            ],
+          },
+        },
+      },
+    ]);
+    if (result is! List) return const {};
+    final map = <String, String>{};
+    for (final item in result.whereType<Map>()) {
+      final id = (item['id'] ?? '').toString();
+      final label =
+          (item['display_name'] ?? item['name'] ?? '').toString().trim();
+      if (id.isNotEmpty && label.isNotEmpty) {
+        map[id] = label;
+      }
+    }
+    return map;
   }
 
   @override
@@ -1019,6 +1074,74 @@ class EhallGatewayImpl implements EhallGateway {
     return parseSubmitResult(result);
   }
 
+  /// Parses `constructData.relationship` into a nested field -> source-attr map.
+  static Map<String, Map<String, String>> parseConstructDataRelationship(
+    dynamic constructData,
+  ) {
+    if (constructData == null) return const {};
+    final decoded =
+        constructData is String ? jsonDecode(constructData) : constructData;
+    if (decoded is! Map) return const {};
+    final raw = decoded['relationship'];
+    if (raw is! Map) return const {};
+    final result = <String, Map<String, String>>{};
+    for (final entry in raw.entries) {
+      if (entry.value is Map) {
+        final inner = <String, String>{};
+        for (final pair in (entry.value as Map).entries) {
+          final target = pair.key.toString();
+          final sourceAttr = pair.value?.toString() ?? '';
+          if (target.isNotEmpty && sourceAttr.isNotEmpty) {
+            inner[target] = sourceAttr;
+          }
+        }
+        if (inner.isNotEmpty) {
+          result[entry.key.toString()] = inner;
+        }
+      }
+    }
+    return result;
+  }
+
+  Future<void> _resolveReferenceLabels({
+    required List<EhallFormComponent> components,
+    required Map<String, dynamic> values,
+    required Map<String, String> resolvedLabels,
+  }) async {
+    final idsByType = <String, List<({String fieldName, String id})>>{};
+    for (final c in components) {
+      if (c.editor != 'reference' && c.editor != 'referencetree') continue;
+      if (resolvedLabels.containsKey(c.name)) continue;
+      final rawVal = values[c.name];
+      if (rawVal is! String || rawVal.trim().isEmpty) continue;
+      final ciTypeId =
+          (c.raw['reference'] ?? c.referenceType).toString().trim();
+      if (ciTypeId.isEmpty) continue;
+      idsByType
+          .putIfAbsent(ciTypeId, () => [])
+          .add((fieldName: c.name, id: rawVal.trim()));
+    }
+    for (final entry in idsByType.entries) {
+      try {
+        final names = await fetchCiDisplayNames(
+          ciTypeId: entry.key,
+          ids: entry.value.map((e) => e.id).toList(growable: false),
+        );
+        for (final ref in entry.value) {
+          final label = names[ref.id];
+          if (label != null && label.isNotEmpty) {
+            resolvedLabels[ref.fieldName] = label;
+          }
+        }
+      } catch (e) {
+        _logger?.call(
+          CampusLogLevel.warning,
+          'Failed to resolve CI labels for ${entry.key}: $e',
+        );
+      }
+    }
+  }
+
   /// Parses `constructData` (JSON string or decoded Map) into [EhallFormComponent] list.
   static List<EhallFormComponent> parseConstructDataComponents(
     dynamic constructData,
@@ -1125,6 +1248,8 @@ class EhallGatewayImpl implements EhallGateway {
     required String recordType,
     required Map<String, dynamic> auth,
     required List<EhallFormComponent> components,
+    required Map<String, Map<String, String>> relationship,
+    required Map<String, String> resolvedLabels,
   }) {
     final userId = (auth['id'] ?? '').toString();
     final name = (auth['display_name'] ?? auth['name'] ?? '').toString();
@@ -1139,9 +1264,11 @@ class EhallGatewayImpl implements EhallGateway {
       'source': 'mobile',
     };
 
+    String applyUserField = 'apply_user';
     for (final c in components) {
       if (c.name.isEmpty) continue;
       if (c.editor == 'applyuser' || c.name == 'apply_user') {
+        applyUserField = c.name;
         values[c.name] = userId;
       } else if (c.name == 'xm' && name.isNotEmpty) {
         values[c.name] = name;
@@ -1151,10 +1278,33 @@ class EhallGatewayImpl implements EhallGateway {
         values[c.name] = mobile;
       } else if (c.name == 'bumen' && deptId.isNotEmpty) {
         values[c.name] = deptId;
+        if (dept is Map) {
+          final deptName = (dept['display_name'] ?? dept['name'] ?? '').toString().trim();
+          if (deptName.isNotEmpty) resolvedLabels[c.name] = deptName;
+        }
       } else if (c.editor != 'group' && c.editor != 'label') {
         values[c.name] = null;
       }
     }
+
+    // Root-cause metadata-driven prefill from `constructData.relationship`.
+    final applyMappings = relationship[applyUserField] ?? const <String, String>{};
+    for (final entry in applyMappings.entries) {
+      final targetField = entry.key;
+      final sourceAttr = entry.value;
+      final raw = auth[sourceAttr];
+      if (raw == null) continue;
+      if (raw is Map) {
+        final id = (raw['id'] ?? '').toString();
+        final label = (raw['display_name'] ?? raw['name'] ?? '').toString().trim();
+        if (id.isNotEmpty) values[targetField] = id;
+        if (label.isNotEmpty) resolvedLabels[targetField] = label;
+      } else {
+        final text = raw.toString();
+        if (text.isNotEmpty) values[targetField] = raw;
+      }
+    }
+
     return values;
   }
 }

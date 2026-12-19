@@ -146,6 +146,23 @@ void main() {
     });
   });
 
+  group('Ehall relationship parsing', () {
+    test('parses constructData.relationship mappings cleanly', () {
+      final raw = jsonEncode({
+        'relationship': {
+          'apply_user': {'yyrxm': 'display_name', 'bm': 'department'},
+          'bm': <String, dynamic>{},
+        },
+      });
+      final rel = EhallGatewayImpl.parseConstructDataRelationship(raw);
+      expect(rel['apply_user'], {
+        'yyrxm': 'display_name',
+        'bm': 'department',
+      });
+      expect(rel.containsKey('bm'), isFalse);
+    });
+  });
+
   group('Relax stamp helper', () {
     test('RepairGatewayImpl.computeStamp returns deterministic md5+hex', () {
       final a = RepairGatewayImpl.computeStamp({'jsonrpc': '2.0'}, 1700000000000);

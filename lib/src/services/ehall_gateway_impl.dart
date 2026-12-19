@@ -259,11 +259,22 @@ class EhallGatewayImpl implements EhallGateway {
             },
           },
           {
-            'simple': {
-              'name': 'apply_user',
-              'operator': 'eq',
-              'value': userId,
-            },
+            'or': [
+              {
+                'simple': {
+                  'name': 'apply_user',
+                  'operator': 'eq',
+                  'value': userId,
+                },
+              },
+              {
+                'simple': {
+                  'name': 'create_user',
+                  'operator': 'eq',
+                  'value': userId,
+                },
+              },
+            ],
           },
         ];
       case EhallOrderStatus.finished:
@@ -288,10 +299,37 @@ class EhallGatewayImpl implements EhallGateway {
         ];
         filters = [
           {
+            'and': [
+              {
+                'or': [
+                  {
+                    'simple': {
+                      'name': 'flow_status',
+                      'operator': 'ne',
+                      'value': 'NEW',
+                    },
+                  },
+                  {
+                    'simple': {
+                      'name': 'flow_status',
+                      'operator': 'isnull',
+                    },
+                  },
+                ],
+              },
+              {
+                'simple': {
+                  'name': 'apply_user',
+                  'operator': 'eq',
+                  'value': userId,
+                },
+              },
+            ],
+          },
+          {
             'simple': {
-              'name': 'apply_user',
-              'operator': 'eq',
-              'value': userId,
+              'name': 'close_time',
+              'operator': 'isnotnull',
             },
           },
         ];

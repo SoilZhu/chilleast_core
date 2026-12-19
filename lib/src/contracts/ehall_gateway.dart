@@ -62,6 +62,12 @@ abstract interface class EhallGateway {
     int pageSize = 50,
   });
 
+  /// Resolves display names for CI instance IDs via `/v2/cmdb/ci/list`.
+  Future<Map<String, String>> fetchCiDisplayNames({
+    required String ciTypeId,
+    required List<String> ids,
+  });
+
   /// Lazily loads child nodes for a `referencetree` component.
   Future<List<EhallTreeNode>> fetchTreeChildren({
     required String ciTypeId,

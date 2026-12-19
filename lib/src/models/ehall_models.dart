@@ -645,6 +645,7 @@ class EhallFormComponent {
     'datetimepicker',
     'dayoff',
     'applyuser',
+    'reference',
     'referencetree',
     'userselector',
     'upload',
@@ -771,6 +772,8 @@ class EhallDynamicFormState {
     required this.values,
     required this.authUser,
     this.lookups = const {},
+    this.relationship = const {},
+    this.resolvedLabels = const {},
   });
 
   final String serviceCatalogId;
@@ -786,6 +789,14 @@ class EhallDynamicFormState {
   final Map<String, dynamic> values;
   final Map<String, dynamic> authUser;
   final Map<String, List<EhallLookupOption>> lookups;
+
+  /// Field auto-fill mapping from `constructData.relationship`, e.g.
+  /// `{ "apply_user": { "yyrxm": "display_name", "bm": "department" } }`.
+  final Map<String, Map<String, String>> relationship;
+
+  /// Human-readable display labels pre-resolved for `reference` / `referencetree`
+  /// fields (keyed by field name).
+  final Map<String, String> resolvedLabels;
 
   /// Returns visible, unsupported editors (if any) so the UI can gracefully
   /// offer a WebView fallback.

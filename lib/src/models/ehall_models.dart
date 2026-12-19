@@ -65,6 +65,7 @@ class EhallServiceItem {
     this.departmentId = '',
     this.departmentName = '',
     this.iconColor = '',
+    this.iconAttachment = '',
     this.totalVisit = 0,
     this.runningTimes = 0,
     this.linkPc = '',
@@ -88,6 +89,7 @@ class EhallServiceItem {
   final String departmentId;
   final String departmentName;
   final String iconColor;
+  final String iconAttachment;
   final int totalVisit;
   final int runningTimes;
   final String linkPc;
@@ -141,6 +143,7 @@ class EhallServiceItem {
       departmentId: deptId,
       departmentName: deptName,
       iconColor: (json['icon_color'] ?? '').toString().trim(),
+      iconAttachment: (json['iconattachment'] ?? '').toString().trim(),
       totalVisit: parseInt(json['total_visit']),
       runningTimes: parseInt(json['running_times']),
       linkPc: linkPc,
@@ -264,6 +267,7 @@ class EhallOrderItem {
     this.spendTime,
     this.processingTime,
     this.iconColor = '',
+    this.iconAttachment = '',
   });
 
   final String id;
@@ -283,6 +287,7 @@ class EhallOrderItem {
   final String? spendTime;
   final String? processingTime;
   final String iconColor;
+  final String iconAttachment;
 
   factory EhallOrderItem.fromJson(Map<String, dynamic> json) {
     final catalog = json['service_catalog'];
@@ -333,6 +338,7 @@ class EhallOrderItem {
       spendTime: json['spend_time']?.toString(),
       processingTime: json['processing_time']?.toString(),
       iconColor: (json['icon_color'] ?? '').toString().trim(),
+      iconAttachment: (json['iconattachment'] ?? '').toString().trim(),
     );
   }
 }

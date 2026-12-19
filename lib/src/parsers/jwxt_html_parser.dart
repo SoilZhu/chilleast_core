@@ -70,6 +70,39 @@ class JwxtHtmlParser {
         }
       }
     }
+
+    // Parse "无课表课程" table (#dataTables) with dayOfWeek = 0.
+    // Note: column 0 ("序号") is a <th>, followed by 8 <td> cells.
+    final unscheduledTable = doc.querySelector('table#dataTables');
+    if (unscheduledTable != null) {
+      for (final row in unscheduledTable.querySelectorAll('tr')) {
+        if (row.querySelectorAll('td').isEmpty) continue;
+        final cols = row.querySelectorAll('th, td');
+        if (cols.length < 9) continue;
+        final courseName = _cleanText(cols[3].text);
+        if (courseName.isEmpty) continue;
+        final nature = _cleanText(cols[7].text);
+        final attr = _cleanText(cols[8].text);
+        final tagParts = [
+          if (nature.isNotEmpty) nature,
+          if (attr.isNotEmpty && attr != nature) attr,
+        ];
+        entries.add(
+          JwxtTimetableCellEntry(
+            rowLabel: '无课表课程',
+            dayOfWeek: 0,
+            sectionSlot: '无课表',
+            courseCode: _cleanText(cols[2].text),
+            courseName: courseName,
+            teacher: _cleanText(cols[4].text),
+            classesText: _cleanText(cols[1].text),
+            weeksText: tagParts.join(' · '),
+            rawText: cols.map((c) => _cleanText(c.text)).join(' | '),
+          ),
+        );
+      }
+    }
+
     return entries;
   }
 
@@ -137,6 +170,39 @@ class JwxtHtmlParser {
         }
       }
     }
+
+    // Parse "无课表课程" table (#dataTables) with dayOfWeek = 0.
+    // Note: column 0 ("序号") is a <th>, followed by 8 <td> cells.
+    final unscheduledTable = doc.querySelector('table#dataTables');
+    if (unscheduledTable != null) {
+      for (final row in unscheduledTable.querySelectorAll('tr')) {
+        if (row.querySelectorAll('td').isEmpty) continue;
+        final cols = row.querySelectorAll('th, td');
+        if (cols.length < 9) continue;
+        final courseName = _cleanText(cols[3].text);
+        if (courseName.isEmpty) continue;
+        final nature = _cleanText(cols[7].text);
+        final attr = _cleanText(cols[8].text);
+        final tagParts = [
+          if (nature.isNotEmpty) nature,
+          if (attr.isNotEmpty && attr != nature) attr,
+        ];
+        entries.add(
+          JwxtTimetableCellEntry(
+            rowLabel: '无课表课程',
+            dayOfWeek: 0,
+            sectionSlot: '无课表',
+            courseCode: _cleanText(cols[2].text),
+            courseName: courseName,
+            teacher: _cleanText(cols[4].text),
+            classesText: _cleanText(cols[1].text),
+            weeksText: tagParts.join(' · '),
+            rawText: cols.map((c) => _cleanText(c.text)).join(' | '),
+          ),
+        );
+      }
+    }
+
     return entries;
   }
 
@@ -219,34 +285,113 @@ class JwxtHtmlParser {
   static JwxtTrainingProgram parseTrainingProgram(String html) {
     final doc = html_parser.parse(html);
     final sections = <String>[];
+    final objectives = <String>[];
     final dataTable = doc.querySelector('table#dataList');
     if (dataTable != null) {
       for (final row in dataTable.querySelectorAll('tr')) {
+        if (row.querySelector('table#mxh') != null ||
+            row.parent?.parent?.attributes['id'] == 'mxh') {
+          continue;
+        }
         final text = _cleanText(row.text);
         if (text.isNotEmpty) {
           sections.add(text);
+          if (!text.contains('课程设置总表')) {
+            objectives.add(text);
+          }
         }
       }
     }
 
     final curriculumRows = <List<String>>[];
+    final groups = <JwxtTrainingProgramGroup>[];
     final mxhTable = doc.querySelector('table#mxh');
     if (mxhTable != null) {
+      var currentTitle = '';
+      var currentCourses = <JwxtTrainingProgramCourse>[];
+      var summaryCredits = '';
+      var summaryHours = '';
+
+      void flushGroup() {
+        if (currentTitle.isEmpty && currentCourses.isEmpty) return;
+        groups.add(
+          JwxtTrainingProgramGroup(
+            title: currentTitle.isEmpty ? '课程设置' : currentTitle,
+            courses: List<JwxtTrainingProgramCourse>.unmodifiable(currentCourses),
+            summaryCredits: summaryCredits,
+            summaryTotalHours: summaryHours,
+          ),
+        );
+        currentTitle = '';
+        currentCourses = <JwxtTrainingProgramCourse>[];
+        summaryCredits = '';
+        summaryHours = '';
+      }
+
       for (final row in mxhTable.querySelectorAll('tr')) {
-        final cells = row
+        final rawCells = row
             .querySelectorAll('th, td')
             .map((c) => _cleanText(c.text))
-            .where((t) => t.isNotEmpty)
             .toList(growable: false);
-        if (cells.isNotEmpty) {
-          curriculumRows.add(cells);
+        final nonEmpty =
+            rawCells.where((t) => t.isNotEmpty).toList(growable: false);
+        if (nonEmpty.isNotEmpty) {
+          curriculumRows.add(nonEmpty);
+        }
+        if (rawCells.isEmpty) continue;
+
+        final first = rawCells.first;
+        if (first == '课程体系' || first == '讲课学时' || rawCells.length < 8) {
+          continue;
+        }
+        if (first == '小计' || first == '合计') {
+          summaryCredits = rawCells.length > 1 ? rawCells[1] : '';
+          summaryHours = rawCells.length > 6 ? rawCells[6] : '';
+          if (first == '小计') {
+            flushGroup();
+          }
+          continue;
+        }
+
+        if (rawCells.length >= 13) {
+          if (currentCourses.isNotEmpty) {
+            flushGroup();
+          }
+          currentTitle = first;
+          currentCourses.add(_parseProgramCourse(rawCells, offset: 1));
+        } else if (rawCells.length == 12) {
+          currentCourses.add(_parseProgramCourse(rawCells, offset: 0));
         }
       }
+      flushGroup();
     }
 
     return JwxtTrainingProgram(
       sections: sections,
       curriculumRows: curriculumRows,
+      objectives: objectives,
+      groups: groups,
+    );
+  }
+
+  static JwxtTrainingProgramCourse _parseProgramCourse(
+    List<String> cells, {
+    required int offset,
+  }) {
+    String at(int i) => (offset + i) < cells.length ? cells[offset + i] : '';
+    return JwxtTrainingProgramCourse(
+      courseCode: at(0),
+      courseName: at(1),
+      completionStatus: at(2),
+      courseNature: at(3),
+      courseAttribute: at(4),
+      credits: at(5),
+      lectureHours: at(6),
+      practiceHours: at(7),
+      onlineHours: at(8),
+      labHours: at(9),
+      totalHours: at(10),
+      semester: at(11),
     );
   }
 

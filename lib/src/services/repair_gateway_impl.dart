@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 
 import '../contracts/campus_exception.dart';
 import '../contracts/repair_gateway.dart';
 import '../models/repair_models.dart';
 import '../parsers/repair_parser.dart';
+import '_relax_stamp.dart';
 import '_single_flight.dart';
 import 'repair_catalogs.dart';
 
@@ -78,11 +78,8 @@ class RepairGatewayImpl implements RepairGateway {
   }) =>
       _rpcRaw(path, params, batch: batch);
 
-  static String computeStamp(dynamic payload, int timestamp) {
-    final rawStamp = 'jsonrpc: ${jsonEncode(payload)}';
-    final hash = md5.convert(utf8.encode(rawStamp)).toString();
-    return hash + timestamp.toRadixString(16);
-  }
+  static String computeStamp(dynamic payload, int timestamp) =>
+      computeRelaxStamp(payload, timestamp);
 
   static bool _isUnauthorizedError(Object e) {
     if (e is SessionExpiredException || e is AuthorizationException) {

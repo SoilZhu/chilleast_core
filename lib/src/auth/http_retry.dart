@@ -295,7 +295,7 @@ class TransientRetryInterceptor extends Interceptor {
       final replayed = await dio.fetch<dynamic>(options);
       handler.resolve(replayed);
     } on DioException catch (error) {
-      handler.reject(error, true);
+      handler.reject(error);
     }
   }
 

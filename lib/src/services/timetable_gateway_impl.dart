@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../auth/http_retry.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -57,6 +58,7 @@ class TimetableGatewayImpl implements TimetableGateway {
             'Origin': 'https://ydjwxt.hunau.edu.cn',
             'Content-Type': 'application/json',
           },
+          extra: HttpRetryPolicy.idempotentReadExtra,
         ),
       );
 

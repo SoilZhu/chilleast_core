@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../auth/campus_endpoints.dart';
+import '../auth/http_retry.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 
@@ -61,6 +62,7 @@ class FinServClient {
     Map<String, String> payload, {
     String? refererPath,
     bool isRetry = false,
+    bool idempotent = false,
   }) async {
     final openid = await requireOpenId(force: isRetry);
     final url = '$baseUrl$path';
@@ -80,6 +82,7 @@ class FinServClient {
             if (refererPath != null) 'Referer': '$baseUrl$refererPath?openid=$openid',
           },
           validateStatus: (status) => status != null && status < 500,
+          extra: idempotent ? HttpRetryPolicy.idempotentReadExtra : null,
         ),
       );
     } on DioException catch (e, st) {

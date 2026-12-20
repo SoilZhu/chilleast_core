@@ -60,6 +60,7 @@ class HotWaterGatewayImpl implements HotWaterGateway {
       _recordsPath,
       const {},
       refererPath: _refererPath,
+      idempotent: true,
     );
     return HotWaterParser.parseRecordsResponse(data);
   }

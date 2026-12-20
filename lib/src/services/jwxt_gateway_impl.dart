@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../auth/campus_endpoints.dart';
 import '../auth/campus_session_manager.dart';
+import '../auth/http_retry.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/jwxt_gateway.dart';
 import '../models/jwxt_models.dart';
@@ -59,6 +60,7 @@ class JwxtGatewayImpl implements JwxtGateway {
           responseType: ResponseType.plain,
           followRedirects: false,
           validateStatus: (_) => true,
+          extra: HttpRetryPolicy.idempotentReadExtra,
         ),
       ),
     );
@@ -77,6 +79,7 @@ class JwxtGatewayImpl implements JwxtGateway {
           responseType: ResponseType.plain,
           followRedirects: false,
           validateStatus: (_) => true,
+          extra: HttpRetryPolicy.idempotentReadExtra,
         ),
       ),
     );

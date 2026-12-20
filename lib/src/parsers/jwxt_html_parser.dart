@@ -421,6 +421,124 @@ class JwxtHtmlParser {
     return 0;
   }
 
+  /// Parses dropdown options from `/jsxsd/kscj/cjcx_query` and optionally
+  /// extracts the default semester from `/jsxsd/kscj/cjcx_frm`.
+  static JwxtGradeQueryOptions parseGradeQueryOptions(
+    String queryHtml, {
+    String? frameHtml,
+  }) {
+    final doc = html_parser.parse(queryHtml);
+    final semesters = _readSelect(doc, const ['kksj']);
+    final courseNatures = _readSelect(doc, const ['kcxz']);
+    final displayModes = _readSelect(doc, const ['xsfs']);
+
+    var defaultSemester = '';
+    if (frameHtml != null && frameHtml.isNotEmpty) {
+      final frameDoc = html_parser.parse(frameHtml);
+      for (final frame in frameDoc.querySelectorAll('frame, iframe')) {
+        final src = frame.attributes['src'] ?? '';
+        if (!src.contains('cjcx_list')) continue;
+        final match = RegExp(r'[?&]kksj=([^&#\s]+)').firstMatch(src);
+        if (match != null) {
+          defaultSemester = Uri.decodeQueryComponent(match.group(1)!).trim();
+          break;
+        }
+      }
+    }
+    if (defaultSemester.isEmpty &&
+        semesters.selectedValue.isNotEmpty) {
+      defaultSemester = semesters.selectedValue;
+    }
+
+    return JwxtGradeQueryOptions(
+      semesters: semesters.options,
+      defaultSemester: defaultSemester,
+      courseNatures: courseNatures.options,
+      displayModes: displayModes.options,
+    );
+  }
+
+  /// Parses personal course grades from `/jsxsd/kscj/cjcx_list`.
+  static JwxtGradeResult parseGrades(String html) {
+    final doc = html_parser.parse(html);
+    final table = doc.querySelector('table#dataList') ??
+        doc.querySelector('table.layui-table');
+
+    final bodyText = _cleanText(doc.body?.text ?? '');
+    var conditionText = '';
+    final condMatch = RegExp(r'查询条件[：:]\s*(\S+)').firstMatch(bodyText);
+    if (condMatch != null) {
+      conditionText = condMatch.group(1)!.trim();
+    }
+
+    JwxtGradeSummary? summary;
+    final countMatch = RegExp(r'所修门数[：:]\s*([^\s]+)').firstMatch(bodyText);
+    final creditMatch = RegExp(r'所修总学分[：:]\s*([^\s]+)').firstMatch(bodyText);
+    final gpaMatch = RegExp(r'平均学分绩点[：:]\s*([^\s]+)').firstMatch(bodyText);
+    final avgMatch = RegExp(r'平均成绩[：:]\s*([^\s]+)').firstMatch(bodyText);
+    if (countMatch != null ||
+        creditMatch != null ||
+        gpaMatch != null ||
+        avgMatch != null) {
+      summary = JwxtGradeSummary(
+        courseCount: countMatch?.group(1) ?? '',
+        totalCredits: creditMatch?.group(1) ?? '',
+        averageGpa: gpaMatch?.group(1) ?? '',
+        averageScore: avgMatch?.group(1) ?? '',
+      );
+    }
+
+    if (table == null) {
+      return JwxtGradeResult(
+        conditionText: conditionText,
+        summary: summary,
+      );
+    }
+
+    final rows = table.querySelectorAll('tr');
+    if (rows.length < 2) {
+      return JwxtGradeResult(
+        conditionText: conditionText,
+        summary: summary,
+      );
+    }
+
+    final items = <JwxtGradeItem>[];
+    for (var i = 1; i < rows.length; i++) {
+      final cols = rows[i].querySelectorAll('td, th');
+      if (cols.length < 16) continue;
+      final courseName = _cleanText(cols[3].text);
+      if (courseName.isEmpty) continue;
+
+      items.add(
+        JwxtGradeItem(
+          index: _cleanText(cols[0].text),
+          semester: _cleanText(cols[1].text),
+          courseCode: _cleanText(cols[2].text),
+          courseName: courseName,
+          score: _cleanText(cols[4].text),
+          dailyScore: _cleanText(cols[5].text),
+          finalScore: _cleanText(cols[6].text),
+          scoreFlag: _cleanText(cols[7].text),
+          credits: _cleanText(cols[8].text),
+          totalHours: _cleanText(cols[9].text),
+          gpa: _cleanText(cols[10].text),
+          makeupSemester: _cleanText(cols[11].text),
+          assessmentMethod: _cleanText(cols[12].text),
+          examNature: _cleanText(cols[13].text),
+          courseAttribute: _cleanText(cols[14].text),
+          courseNature: _cleanText(cols[15].text),
+        ),
+      );
+    }
+
+    return JwxtGradeResult(
+      conditionText: conditionText,
+      summary: summary,
+      items: items,
+    );
+  }
+
   /// Parses `<select>` dropdown options from JWXT query HTML pages.
   static JwxtQueryOptions parseQueryOptions(String html) {
     final doc = html_parser.parse(html);

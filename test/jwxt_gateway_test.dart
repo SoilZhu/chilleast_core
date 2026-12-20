@@ -253,5 +253,164 @@ void main() {
         equals('http://jwxt.hunau.edu.cn/jsxsd/xskb/loadTtkMxList'),
       );
     });
+
+    test('parses grade query options and default semester from frame', () {
+      const queryHtml = '''
+      <form id="kscjQueryForm">
+        <select id="kksj" name="kksj">
+          <option value="" selected>全部学期</option>
+          <option value="2026-2027-2">2026-2027-2</option>
+          <option value="2026-2027-1">2026-2027-1</option>
+        </select>
+        <select id="kcxz" name="kcxz">
+          <option value="">---请选择---</option>
+          <option value="06">公共选修课</option>
+          <option value="13">专业必修课</option>
+        </select>
+        <select id="xsfs" name="xsfs">
+          <option value="all">显示全部成绩</option>
+          <option value="max">显示最好成绩</option>
+          <option value="normal">显示正考成绩</option>
+        </select>
+      </form>
+      ''';
+      const frameHtml = '''
+      <frameset>
+        <frame name="cjcx_list_frm" src="/jsxsd/kscj/cjcx_list?kksj=2026-2027-1" />
+      </frameset>
+      ''';
+      final opts = JwxtHtmlParser.parseGradeQueryOptions(
+        queryHtml,
+        frameHtml: frameHtml,
+      );
+      expect(opts.defaultSemester, '2026-2027-1');
+      expect(opts.semesters.length, 3);
+      expect(opts.courseNatures.last.value, '13');
+      expect(opts.displayModes.map((e) => e.value), ['all', 'max', 'normal']);
+    });
+
+    test('parses grades with summary, makeup fields, and empty state', () {
+      const allHtml = '''
+      <div>查询条件：全部  所修门数:2 所修总学分:5.0 平均学分绩点:3.2 平均成绩:84.5</div>
+      <table id="dataList" class="layui-table">
+        <tr>
+          <th>序号</th><th>开课学期</th><th>课程编号</th><th>课程名称</th>
+          <th>成绩</th><th>平时成绩</th><th>期末成绩</th><th>成绩标识</th>
+          <th>学分</th><th>总学时</th><th>绩点</th><th>补重学期</th>
+          <th>考核方式</th><th>考试性质</th><th>课程属性</th><th>课程性质</th>
+        </tr>
+        <tr>
+          <td>1</td><td>2025-2026-1</td><td>CS001</td><td>示例课程A</td>
+          <td>90</td><td>88</td><td>92</td><td></td>
+          <td>3</td><td>48</td><td>4.0</td><td></td>
+          <td>考试</td><td>正常考试</td><td>必修</td><td>专业必修课</td>
+        </tr>
+        <tr>
+          <td>2</td><td>2025-2026-2</td><td>CS002</td><td>示例课程B</td>
+          <td>60</td><td></td><td></td><td></td>
+          <td>2</td><td>32</td><td>1.0</td><td>2026-2027-1</td>
+          <td>考试</td><td>补考一</td><td>必修</td><td>专业必修课</td>
+        </tr>
+      </table>
+      ''';
+      final allResult = JwxtHtmlParser.parseGrades(allHtml);
+      expect(allResult.conditionText, '全部');
+      expect(allResult.summary, isNotNull);
+      expect(allResult.summary!.courseCount, '2');
+      expect(allResult.summary!.totalCredits, '5.0');
+      expect(allResult.summary!.averageGpa, '3.2');
+      expect(allResult.summary!.averageScore, '84.5');
+      expect(allResult.items.length, 2);
+      expect(allResult.items[0].courseName, '示例课程A');
+      expect(allResult.items[0].dailyScore, '88');
+      expect(allResult.items[0].finalScore, '92');
+      expect(allResult.items[1].makeupSemester, '2026-2027-1');
+      expect(allResult.items[1].examNature, '补考一');
+
+      const emptyHtml = '''
+      <div>查询条件：开课时间【2026-2027-1】</div>
+      <table id="dataList" class="layui-table">
+        <tr><th>序号</th></tr>
+        <tr><td colspan="16">未查询到数据</td></tr>
+      </table>
+      ''';
+      final emptyResult = JwxtHtmlParser.parseGrades(emptyHtml);
+      expect(emptyResult.conditionText, '开课时间【2026-2027-1】');
+      expect(emptyResult.summary, isNull);
+      expect(emptyResult.items, isEmpty);
+    });
+
+    test('posts grade filter including optional sfxsbcxq flag', () async {
+      final jar = CampusCookieJar();
+      jar.absorbFromResponse(
+        Uri.parse('http://jwxt.hunau.edu.cn/jsxsd/'),
+        ['JSESSIONID=fake-jwxt-sid; Path=/jsxsd'],
+      );
+      final dio = Dio(BaseOptions(validateStatus: (_) => true));
+      final adapter = _JwxtStubAdapter((options) async {
+        if (options.uri.path.endsWith('/kscj/cjcx_query')) {
+          return ResponseBody.fromString(
+            '<select id="kksj"><option value="">全部学期</option><option value="2026-2027-1">2026-2027-1</option></select>',
+            200,
+          );
+        }
+        if (options.uri.path.endsWith('/kscj/cjcx_frm')) {
+          return ResponseBody.fromString(
+            '<frame name="cjcx_list_frm" src="/jsxsd/kscj/cjcx_list?kksj=2026-2027-1" />',
+            200,
+          );
+        }
+        return ResponseBody.fromString(
+          '<table id="dataList"><tr><th>序号</th></tr><tr><td colspan="16">未查询到数据</td></tr></table>',
+          200,
+        );
+      });
+      dio.httpClientAdapter = adapter;
+      final session = CampusSessionManager(
+        authGateway: _NoopAuthGateway(),
+        cookieJar: jar,
+      );
+      final gateway = JwxtGatewayImpl(dio: dio, sessionManager: session);
+
+      final opts = await gateway.fetchGradeQueryOptions();
+      expect(opts.defaultSemester, '2026-2027-1');
+
+      await gateway.fetchGrades(
+        const JwxtGradeFilter(
+          semester: '2026-2027-1',
+          displayMode: 'max',
+          showMakeupRetake: false,
+        ),
+      );
+      expect(
+        adapter.requests.last.data,
+        equals(<String, String>{
+          'kksj': '2026-2027-1',
+          'kcxz': '',
+          'kcmc': '',
+          'xsfs': 'max',
+        }),
+      );
+
+      await gateway.fetchGrades(
+        const JwxtGradeFilter(
+          semester: '',
+          courseNature: '06',
+          courseName: '数学',
+          displayMode: 'all',
+          showMakeupRetake: true,
+        ),
+      );
+      expect(
+        adapter.requests.last.data,
+        equals(<String, String>{
+          'kksj': '',
+          'kcxz': '06',
+          'kcmc': '数学',
+          'xsfs': 'all',
+          'sfxsbcxq': '1',
+        }),
+      );
+    });
   });
 }

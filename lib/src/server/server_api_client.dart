@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../auth/http_retry.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 
@@ -13,6 +14,8 @@ class ServerApiClient {
     KeyValueStore? keyValueStore,
     CampusLogger? logger,
     Dio? dio,
+    this.retryPolicy = HttpRetryPolicy.standard,
+    this.retryDelayFn = waitForRetry,
   })  : _baseUrl = _normalizeBaseUrl(baseUrl),
         _kv = keyValueStore,
         _logger = logger,
@@ -37,6 +40,8 @@ class ServerApiClient {
   final KeyValueStore? _kv;
   final CampusLogger? _logger;
   final Dio _dio;
+  final HttpRetryPolicy retryPolicy;
+  final RetryDelayFn retryDelayFn;
   String? _cachedSession;
 
   String get baseUrl => _baseUrl;
@@ -80,33 +85,73 @@ class ServerApiClient {
   Future<T> get<T>(
     String path, {
     Map<String, dynamic>? queryParameters,
+    HttpRetryPolicy? retryPolicy,
   }) async {
-    return _request<T>('GET', path, queryParameters: queryParameters);
+    return _request<T>(
+      'GET',
+      path,
+      queryParameters: queryParameters,
+      retryPolicy: retryPolicy,
+    );
   }
 
   Future<List<int>?> getBytes(
     String path, {
     Map<String, dynamic>? queryParameters,
+    HttpRetryPolicy? retryPolicy,
   }) async {
     final token = await getSessionToken();
     final headers = <String, dynamic>{
       if (token != null && token.isNotEmpty) 'X-Client-Session': token,
     };
-    try {
-      final response = await _dio.get<List<int>>(
-        path,
-        queryParameters: queryParameters,
-        options: Options(
-          headers: headers,
-          responseType: ResponseType.bytes,
-        ),
-      );
-      if (response.statusCode == 200) {
-        return response.data;
+    final policy = retryPolicy ?? this.retryPolicy;
+    var attempt = 0;
+
+    while (true) {
+      try {
+        final response = await _dio.get<List<int>>(
+          path,
+          queryParameters: queryParameters,
+          options: Options(
+            headers: headers,
+            responseType: ResponseType.bytes,
+          ),
+        );
+        final status = response.statusCode ?? 0;
+        if (status == 200) {
+          return response.data;
+        }
+        if (policy.shouldRetryStatus(status, attempt, method: 'GET')) {
+          final delay = policy.computeDelay(
+            attempt,
+            retryAfterHeader: response.headers.value('retry-after'),
+          );
+          attempt++;
+          _logger?.call(
+            CampusLogLevel.info,
+            'ServerApiClient retry $attempt/${policy.maxRetries} '
+            'for GET $path (status=$status, delay=${delay.inMilliseconds}ms)',
+          );
+          await retryDelayFn(delay);
+          continue;
+        }
+        return null;
+      } on DioException catch (e) {
+        if (policy.shouldRetryDioException(e, attempt, method: 'GET')) {
+          final delay = policy.computeDelay(attempt);
+          attempt++;
+          _logger?.call(
+            CampusLogLevel.info,
+            'ServerApiClient retry $attempt/${policy.maxRetries} '
+            'for GET $path (error=${e.type.name}, delay=${delay.inMilliseconds}ms)',
+          );
+          await retryDelayFn(delay);
+          continue;
+        }
+        return null;
+      } catch (_) {
+        return null;
       }
-      return null;
-    } catch (_) {
-      return null;
     }
   }
 
@@ -114,12 +159,14 @@ class ServerApiClient {
     String path, {
     dynamic data,
     Map<String, dynamic>? queryParameters,
+    HttpRetryPolicy? retryPolicy,
   }) async {
     return _request<T>(
       'POST',
       path,
       data: data,
       queryParameters: queryParameters,
+      retryPolicy: retryPolicy,
     );
   }
 
@@ -128,26 +175,62 @@ class ServerApiClient {
     String path, {
     dynamic data,
     Map<String, dynamic>? queryParameters,
+    HttpRetryPolicy? retryPolicy,
   }) async {
     final token = await getSessionToken();
     final headers = <String, dynamic>{
       if (token != null && token.isNotEmpty) 'X-Client-Session': token,
     };
+    final policy = retryPolicy ?? this.retryPolicy;
+    final canReplayBody = data is! Stream && data is! FormData;
+    var attempt = 0;
 
     Response<dynamic> response;
-    try {
-      response = await _dio.request<dynamic>(
-        path,
-        data: data,
-        queryParameters: queryParameters,
-        options: Options(method: method, headers: headers),
-      );
-    } on DioException catch (e) {
-      throw NetworkFailureException(
-        '网络请求失败: ${e.message ?? e.type.name}',
-        e.type.name,
-        e,
-      );
+    while (true) {
+      try {
+        response = await _dio.request<dynamic>(
+          path,
+          data: data,
+          queryParameters: queryParameters,
+          options: Options(method: method, headers: headers),
+        );
+      } on DioException catch (e) {
+        if (canReplayBody &&
+            policy.shouldRetryDioException(e, attempt, method: method)) {
+          final delay = policy.computeDelay(attempt);
+          attempt++;
+          _logger?.call(
+            CampusLogLevel.info,
+            'ServerApiClient retry $attempt/${policy.maxRetries} '
+            'for $method $path (error=${e.type.name}, delay=${delay.inMilliseconds}ms)',
+          );
+          await retryDelayFn(delay);
+          continue;
+        }
+        throw NetworkFailureException(
+          '网络请求失败: ${e.message ?? e.type.name}',
+          e.type.name,
+          e,
+        );
+      }
+
+      final status = response.statusCode ?? 0;
+      if (canReplayBody &&
+          policy.shouldRetryStatus(status, attempt, method: method)) {
+        final delay = policy.computeDelay(
+          attempt,
+          retryAfterHeader: response.headers.value('retry-after'),
+        );
+        attempt++;
+        _logger?.call(
+          CampusLogLevel.info,
+          'ServerApiClient retry $attempt/${policy.maxRetries} '
+          'for $method $path (status=$status, delay=${delay.inMilliseconds}ms)',
+        );
+        await retryDelayFn(delay);
+        continue;
+      }
+      break;
     }
 
     // Sync refreshed X-Client-Session header if returned by server.

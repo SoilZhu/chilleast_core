@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../auth/http_retry.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 import '../contracts/transaction_gateway.dart';
@@ -111,6 +112,7 @@ class TransactionGatewayImpl implements TransactionGateway {
           'Content-Type': 'application/json',
           'Accept': 'application/json, text/javascript, */*; q=0.01',
         },
+        extra: HttpRetryPolicy.idempotentReadExtra,
       ),
     );
 

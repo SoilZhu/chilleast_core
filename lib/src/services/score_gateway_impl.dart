@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../auth/http_retry.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -61,7 +62,10 @@ class ScoreGatewayImpl implements ScoreGateway {
 
       final response = await _dio.post<dynamic>(
         _semesterListUrl,
-        options: Options(headers: _buildHeaders(token)),
+        options: Options(
+          headers: _buildHeaders(token),
+          extra: HttpRetryPolicy.idempotentReadExtra,
+        ),
       );
 
       if (response.statusCode == 200 && response.data != null) {
@@ -119,7 +123,10 @@ class ScoreGatewayImpl implements ScoreGateway {
       final response = await _dio.post<dynamic>(
         _scoreUrl,
         queryParameters: {'semester': semester, 'type': '1'},
-        options: Options(headers: _buildHeaders(token)),
+        options: Options(
+          headers: _buildHeaders(token),
+          extra: HttpRetryPolicy.idempotentReadExtra,
+        ),
       );
 
       if (response.statusCode == 200 && response.data != null) {

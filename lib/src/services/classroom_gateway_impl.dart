@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../auth/http_retry.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -53,12 +54,16 @@ class ClassroomGatewayImpl implements ClassroomGateway {
     Object? data,
     String? contentType = 'application/json',
     required String actionLabel,
+    bool idempotent = false,
   }) async {
     final response = await _dio.post<dynamic>(
       '$_baseUrl$path',
       queryParameters: queryParameters,
       data: data,
-      options: Options(headers: _buildHeaders(token, contentType: contentType)),
+      options: Options(
+        headers: _buildHeaders(token, contentType: contentType),
+        extra: idempotent ? HttpRetryPolicy.idempotentReadExtra : null,
+      ),
     );
 
     if (response.statusCode != 200 || response.data == null) {
@@ -140,28 +145,33 @@ class ClassroomGatewayImpl implements ClassroomGateway {
             '/getGgjxzlDate',
             token: token,
             actionLabel: '获取教学周历范围',
+            idempotent: true,
           ),
           _postJson(
             '/nodeLIst',
             token: token,
             actionLabel: '获取节次列表',
+            idempotent: true,
           ),
           _postJson(
             '/campusList',
             token: token,
             actionLabel: '获取校区列表',
+            idempotent: true,
           ),
           _postJson(
             '/tchBuildingList',
             token: token,
             queryParameters: {'xqid': campusId},
             actionLabel: '获取教学楼列表',
+            idempotent: true,
           ),
           _postJson(
             '/getzzdzdb',
             token: token,
             queryParameters: {'table': 'zzdjslx'},
             actionLabel: '获取教室类型列表',
+            idempotent: true,
           ),
         ]);
 
@@ -192,6 +202,7 @@ class ClassroomGatewayImpl implements ClassroomGateway {
           token: token,
           queryParameters: {'xqid': campusId},
           actionLabel: '获取教学楼列表',
+          idempotent: true,
         );
         _ensureSuccess(map, '获取教学楼列表');
         return ClassroomParser.parseBuildings(map);
@@ -219,6 +230,7 @@ class ClassroomGatewayImpl implements ClassroomGateway {
             'fjxsjdm': roomTypeCode,
           },
           actionLabel: '查询空教室',
+          idempotent: true,
         );
         _ensureSuccess(map, '查询空教室');
         return ClassroomParser.parseClassroomsJson(map);
@@ -236,6 +248,7 @@ class ClassroomGatewayImpl implements ClassroomGateway {
           token: token,
           data: const <String, dynamic>{},
           actionLabel: '获取借教室配置',
+          idempotent: true,
         );
         _ensureSuccess(map, '获取借教室配置');
         return ClassroomParser.parseBorrowConfig(map);
@@ -260,6 +273,7 @@ class ClassroomGatewayImpl implements ClassroomGateway {
             'ywid': '',
           },
           actionLabel: '获取审核人列表',
+          idempotent: true,
         );
         _ensureSuccess(map, '获取审核人列表');
         return ClassroomParser.parseBorrowReviewers(map);
@@ -316,6 +330,7 @@ class ClassroomGatewayImpl implements ClassroomGateway {
           '/teacher/myBorrowingClassrooms',
           token: token,
           actionLabel: '获取借教室记录',
+          idempotent: true,
         );
         _ensureSuccess(map, '获取借教室记录');
         return ClassroomParser.parseBorrowRecords(map);

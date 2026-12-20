@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../auth/http_retry.dart';
 import '../contracts/campus_bus_gateway.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -41,6 +42,7 @@ class CampusBusGatewayImpl implements CampusBusGateway {
         options: Options(
           responseType: ResponseType.json,
           headers: const {'Cache-Control': 'no-cache'},
+          extra: HttpRetryPolicy.idempotentReadExtra,
         ),
       );
 

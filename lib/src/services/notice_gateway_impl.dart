@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../auth/http_retry.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -52,6 +53,7 @@ class NoticeGatewayImpl implements NoticeGateway {
             'X-Requested-With': 'XMLHttpRequest',
             'Referer': '$_baseUrl/pc/notice/myNotice',
           },
+          extra: HttpRetryPolicy.idempotentReadExtra,
         ),
       );
 

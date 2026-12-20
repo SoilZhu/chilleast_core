@@ -7,6 +7,7 @@ export 'src/auth/campus_endpoints.dart';
 export 'src/auth/campus_http_client.dart';
 export 'src/auth/campus_session_manager.dart';
 export 'src/auth/cims_login.dart';
+export 'src/auth/http_retry.dart';
 export 'src/auth/portal_identity.dart';
 export 'src/auth/webvpn_proxy_controller.dart';
 export 'src/bootstrap/campus_api.dart';

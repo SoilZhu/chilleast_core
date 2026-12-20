@@ -6,6 +6,7 @@ import '../auth/campus_cookie_jar.dart';
 import '../auth/campus_endpoints.dart';
 import '../auth/campus_http_client.dart';
 import '../auth/campus_session_manager.dart';
+import '../auth/http_retry.dart';
 import '../auth/webvpn_proxy_controller.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -79,6 +80,8 @@ class SessionDio {
     this.proxyController,
     this.logger,
     this.detectSessionExpiry = true,
+    this.retryPolicy = HttpRetryPolicy.standard,
+    this.retryDelayFn = waitForRetry,
   })  : _renewer = renewer,
         _onPersist = onPersist,
         _onEnsureWebVpnTicket = onEnsureWebVpnTicket;
@@ -91,6 +94,13 @@ class SessionDio {
   /// 是否启用"命中登录页特征即自动重登"。关闭后请求原样返回，
   /// 由网关自己抛 [SessionExpiredException]（便于测试与排查）。
   final bool detectSessionExpiry;
+
+  /// 瞬时故障重试策略（默认仅重试 `GET`/`HEAD`/`OPTIONS` 及显式标记为
+  /// 幂等的只读 `POST`）。
+  final HttpRetryPolicy retryPolicy;
+
+  /// 重试退避等待函数（便于单元测试注入零延迟）。
+  final RetryDelayFn retryDelayFn;
 
   SessionRenewer? _renewer;
 
@@ -165,6 +175,19 @@ class SessionDio {
               _unwrapWebVpnResponse(controller, response, handler),
           onError: (error, handler) =>
               _fallbackWebVpnOnError(controller, error, handler),
+        ),
+      );
+    }
+
+    // 瞬时故障重试：放在 WebVPN fallback 之后（直连超时先切代理，不浪费重试）、
+    // 过期重登之前（502/503/504 等临时错误直接退避重放，不误触发重登）。
+    if (retryPolicy.isEnabled) {
+      dioInstance.interceptors.add(
+        TransientRetryInterceptor(
+          dio: dioInstance,
+          defaultPolicy: retryPolicy,
+          logger: logger,
+          delayFn: retryDelayFn,
         ),
       );
     }

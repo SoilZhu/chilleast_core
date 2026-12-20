@@ -7,6 +7,7 @@ import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 import 'campus_cookie_jar.dart';
 import 'campus_endpoints.dart';
+import 'http_retry.dart';
 import 'io_error_classifier_stub.dart'
     if (dart.library.io) 'io_error_classifier_io.dart';
 import 'webvpn_proxy_controller.dart';
@@ -70,6 +71,8 @@ class CampusHttpClient {
     this.defaultUserAgent = CampusEndpoints.defaultMobileUserAgent,
     this.defaultUpgradeInsecureHosts =
         CampusEndpoints.defaultUpgradeInsecureHosts,
+    this.retryPolicy = HttpRetryPolicy.standard,
+    this.retryDelayFn = waitForRetry,
   })  : _dio = dio ?? _createDefaultDio(),
         cookieJar = cookieJar ?? CampusCookieJar(),
         _logger = logger;
@@ -81,6 +84,8 @@ class CampusHttpClient {
   Future<void> Function({bool force})? onEnsureWebVpnTicket;
   final String defaultUserAgent;
   final List<String> defaultUpgradeInsecureHosts;
+  final HttpRetryPolicy retryPolicy;
+  final RetryDelayFn retryDelayFn;
 
   /// Exposes the underlying [Dio] instance for callers needing raw Dio access.
   Dio get dio => _dio;
@@ -116,6 +121,7 @@ class CampusHttpClient {
     Duration? timeout,
     void Function(Uri upgraded)? onInsecureUpgrade,
     CancelToken? cancelToken,
+    HttpRetryPolicy? retryPolicy,
   }) {
     return request(
       'GET',
@@ -129,6 +135,7 @@ class CampusHttpClient {
       onInsecureUpgrade: onInsecureUpgrade,
       timeout: timeout,
       cancelToken: cancelToken,
+      retryPolicy: retryPolicy,
     );
   }
 
@@ -146,6 +153,7 @@ class CampusHttpClient {
     void Function(String method, Uri uri, int statusCode)? onHopComplete,
     Duration? timeout,
     CancelToken? cancelToken,
+    HttpRetryPolicy? retryPolicy,
   }) {
     final Iterable<MapEntry<String, String>> entries;
     if (fields is Map<String, String>) {
@@ -179,6 +187,7 @@ class CampusHttpClient {
       onHopComplete: onHopComplete,
       timeout: timeout,
       cancelToken: cancelToken,
+      retryPolicy: retryPolicy,
     );
   }
 
@@ -193,6 +202,7 @@ class CampusHttpClient {
     List<String>? upgradeInsecureHosts,
     Duration? timeout,
     CancelToken? cancelToken,
+    HttpRetryPolicy? retryPolicy,
   }) {
     return request(
       'POST',
@@ -207,6 +217,7 @@ class CampusHttpClient {
       upgradeInsecureHosts: upgradeInsecureHosts,
       timeout: timeout,
       cancelToken: cancelToken,
+      retryPolicy: retryPolicy,
     );
   }
 
@@ -253,6 +264,7 @@ class CampusHttpClient {
     void Function(String method, Uri uri, int statusCode)? onHopComplete,
     Duration? timeout,
     CancelToken? cancelToken,
+    HttpRetryPolicy? retryPolicy,
   }) async {
     var currentMethod = method.toUpperCase();
     var currentBody = body;
@@ -308,6 +320,7 @@ class CampusHttpClient {
         onHopStart: onHopStart,
         timeout: timeout,
         cancelToken: cancelToken,
+        retryPolicy: retryPolicy ?? this.retryPolicy,
       );
 
       final response = hopResult.response;
@@ -391,10 +404,12 @@ class CampusHttpClient {
     required void Function(String method, Uri uri)? onHopStart,
     required Duration? timeout,
     required CancelToken? cancelToken,
+    required HttpRetryPolicy retryPolicy,
   }) async {
     final controller = proxyController;
     var useProxy = controller?.shouldProxy(logicalUri) ?? false;
     var retriedTicket = false;
+    var retryAttempt = 0;
 
     while (true) {
       if (useProxy &&
@@ -445,6 +460,26 @@ class CampusHttpClient {
           useProxy = true;
           continue;
         }
+        final canReplayBody = body is! Stream && body is! FormData;
+        if (canReplayBody &&
+            retryPolicy.shouldRetryDioException(
+              error,
+              retryAttempt,
+              method: method,
+            )) {
+          final delay = retryPolicy.computeDelay(retryAttempt);
+          retryAttempt++;
+          _logger?.call(
+            CampusLogLevel.info,
+            'CampusHttpClient retry $retryAttempt/${retryPolicy.maxRetries} '
+            'for $method ${logicalUri.host}${logicalUri.path} '
+            '(error=${error.type.name}, delay=${delay.inMilliseconds}ms)',
+          );
+          await retryDelayFn(delay, cancelToken: cancelToken);
+          if (cancelToken?.isCancelled != true) {
+            continue;
+          }
+        }
         throw _mapDioException(error, logicalUri);
       }
 
@@ -462,6 +497,31 @@ class CampusHttpClient {
             controller.codec.isWebVpnLoginUri(wireUri.resolve(location))) {
           retriedTicket = true;
           await onEnsureWebVpnTicket!(force: true);
+          continue;
+        }
+      }
+
+      final canReplayBody = body is! Stream && body is! FormData;
+      if (canReplayBody &&
+          cancelToken?.isCancelled != true &&
+          retryPolicy.shouldRetryStatus(
+            status,
+            retryAttempt,
+            method: method,
+          )) {
+        final delay = retryPolicy.computeDelay(
+          retryAttempt,
+          retryAfterHeader: response.headers.value('retry-after'),
+        );
+        retryAttempt++;
+        _logger?.call(
+          CampusLogLevel.info,
+          'CampusHttpClient retry $retryAttempt/${retryPolicy.maxRetries} '
+          'for $method ${logicalUri.host}${logicalUri.path} '
+          '(status=$status, delay=${delay.inMilliseconds}ms)',
+        );
+        await retryDelayFn(delay, cancelToken: cancelToken);
+        if (cancelToken?.isCancelled != true) {
           continue;
         }
       }

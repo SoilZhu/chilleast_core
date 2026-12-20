@@ -68,4 +68,11 @@ abstract interface class JwxtGateway {
   Future<List<JwxtTrainingPlanCourse>> fetchTrainingPlanExecution({
     String select = '',
   });
+
+  /// Fetches dropdown options and default semester for grade query
+  /// (`/jsxsd/kscj/cjcx_query` and `/jsxsd/kscj/cjcx_frm`).
+  Future<JwxtGradeQueryOptions> fetchGradeQueryOptions();
+
+  /// Fetches personal course grades (`/jsxsd/kscj/cjcx_list`).
+  Future<JwxtGradeResult> fetchGrades(JwxtGradeFilter filter);
 }

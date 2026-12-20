@@ -295,4 +295,35 @@ class JwxtGatewayImpl implements JwxtGateway {
       _requireBody(res, '/pyfa/pyfa_query'),
     );
   }
+
+  @override
+  Future<JwxtGradeQueryOptions> fetchGradeQueryOptions() async {
+    final queryRes = await _get('/kscj/cjcx_query');
+    final queryHtml = _requireBody(queryRes, '/kscj/cjcx_query');
+    String? frameHtml;
+    try {
+      final frameRes = await _get('/kscj/cjcx_frm');
+      if ((frameRes.statusCode ?? 0) >= 200 &&
+          (frameRes.statusCode ?? 0) < 300) {
+        frameHtml = frameRes.data;
+      }
+    } catch (_) {
+      // Frame HTML is only used to discover the default semester.
+    }
+    return JwxtHtmlParser.parseGradeQueryOptions(
+      queryHtml,
+      frameHtml: frameHtml,
+    );
+  }
+
+  @override
+  Future<JwxtGradeResult> fetchGrades(JwxtGradeFilter filter) async {
+    final res = await _postForm(
+      '/kscj/cjcx_list',
+      fields: filter.toFormFields(),
+    );
+    return JwxtHtmlParser.parseGrades(
+      _requireBody(res, '/kscj/cjcx_list'),
+    );
+  }
 }

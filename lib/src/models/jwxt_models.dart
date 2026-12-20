@@ -413,3 +413,116 @@ class JwxtTrainingProgram {
   final List<String> objectives;
   final List<JwxtTrainingProgramGroup> groups;
 }
+
+/// Dropdown options parsed from `/jsxsd/kscj/cjcx_query` (and default semester
+/// from `/jsxsd/kscj/cjcx_frm`).
+@immutable
+class JwxtGradeQueryOptions {
+  const JwxtGradeQueryOptions({
+    this.semesters = const [],
+    this.defaultSemester = '',
+    this.courseNatures = const [],
+    this.displayModes = const [],
+  });
+
+  final List<JwxtOption> semesters;
+  final String defaultSemester;
+  final List<JwxtOption> courseNatures;
+  final List<JwxtOption> displayModes;
+}
+
+/// Filter parameters for grade query (`/jsxsd/kscj/cjcx_list`).
+@immutable
+class JwxtGradeFilter {
+  const JwxtGradeFilter({
+    this.semester = '',
+    this.courseNature = '',
+    this.courseName = '',
+    this.displayMode = 'all',
+    this.showMakeupRetake = false,
+  });
+
+  final String semester;
+  final String courseNature;
+  final String courseName;
+  final String displayMode;
+  final bool showMakeupRetake;
+
+  Map<String, String> toFormFields() => <String, String>{
+        'kksj': semester,
+        'kcxz': courseNature,
+        'kcmc': courseName,
+        'xsfs': displayMode,
+        if (showMakeupRetake) 'sfxsbcxq': '1',
+      };
+}
+
+/// Official summary statistics returned above the table when querying all semesters.
+@immutable
+class JwxtGradeSummary {
+  const JwxtGradeSummary({
+    required this.courseCount,
+    required this.totalCredits,
+    required this.averageGpa,
+    required this.averageScore,
+  });
+
+  final String courseCount;
+  final String totalCredits;
+  final String averageGpa;
+  final String averageScore;
+}
+
+/// A single grade row from `/jsxsd/kscj/cjcx_list` (`#dataList`).
+@immutable
+class JwxtGradeItem {
+  const JwxtGradeItem({
+    required this.index,
+    required this.semester,
+    required this.courseCode,
+    required this.courseName,
+    required this.score,
+    this.dailyScore = '',
+    this.finalScore = '',
+    this.scoreFlag = '',
+    this.credits = '',
+    this.totalHours = '',
+    this.gpa = '',
+    this.makeupSemester = '',
+    this.assessmentMethod = '',
+    this.examNature = '',
+    this.courseAttribute = '',
+    this.courseNature = '',
+  });
+
+  final String index;
+  final String semester;
+  final String courseCode;
+  final String courseName;
+  final String score;
+  final String dailyScore;
+  final String finalScore;
+  final String scoreFlag;
+  final String credits;
+  final String totalHours;
+  final String gpa;
+  final String makeupSemester;
+  final String assessmentMethod;
+  final String examNature;
+  final String courseAttribute;
+  final String courseNature;
+}
+
+/// Parsed response from `/jsxsd/kscj/cjcx_list`.
+@immutable
+class JwxtGradeResult {
+  const JwxtGradeResult({
+    this.conditionText = '',
+    this.summary,
+    this.items = const [],
+  });
+
+  final String conditionText;
+  final JwxtGradeSummary? summary;
+  final List<JwxtGradeItem> items;
+}

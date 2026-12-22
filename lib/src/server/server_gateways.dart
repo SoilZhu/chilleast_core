@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../chilleast_core.dart';
+import '../services/_repair_rpc_mixin.dart';
 
 /// AuthGateway backed by `chilleast-server` (`POST /api/auth/login`).
 class ServerAuthGateway implements AuthGateway {
@@ -1324,7 +1325,7 @@ class _ServerSunshineGateway implements SunshineGateway {
   }
 }
 
-class _ServerRepairGateway implements RepairGateway {
+class _ServerRepairGateway with RepairRpcMixin implements RepairGateway {
   _ServerRepairGateway(this._client, {PortalIdentity? Function()? getIdentity})
       : _getIdentity = getIdentity;
 
@@ -1335,9 +1336,14 @@ class _ServerRepairGateway implements RepairGateway {
   @override
   String? get bxptUserId => _bxptUserId;
 
-  String get _uid => _bxptUserId ?? _getIdentity?.call()?.userId ?? '';
-  String get _realName => _getIdentity?.call()?.realName ?? '';
-  String get _username => _getIdentity?.call()?.username ?? '';
+  @override
+  String get repairUid => _bxptUserId ?? _getIdentity?.call()?.userId ?? '';
+
+  @override
+  String get repairRealName => _getIdentity?.call()?.realName ?? '';
+
+  @override
+  String get repairUsername => _getIdentity?.call()?.username ?? '';
 
   @override
   void invalidateSession() {
@@ -1368,187 +1374,23 @@ class _ServerRepairGateway implements RepairGateway {
   }
 
   @override
-  Future<List<RepairOrder>> fetchOrders({
-    bool ongoing = true,
-    bool isDraft = false,
-    int pageIndex = 1,
-    int pageSize = 10,
-  }) async {
-    await _ensureIdentity();
-    final query = RepairParser.buildOrdersQuery(
-      ongoing: ongoing,
-      isDraft: isDraft,
-      userId: _uid,
-      pageIndex: pageIndex,
-      pageSize: pageSize,
-    );
-    final result = await _rpc(query.method, query.params);
-    return RepairParser.parseOrderList(result);
-  }
+  Future<dynamic> invokeRepairRpc(String path, dynamic params) =>
+      _rpc(path, params);
 
   @override
-  Future<RepairFormSession> loadForm(RepairCatalog catalog) async {
-    await _ensureIdentity();
-    final instanceId = await _rpc('/v2/cmdb/ci/id', const <dynamic>[]);
-    final detail = await _rpc(
-      '/v2/workorder/serviceitem/card/getMobileCatalogById',
-      [catalog.id],
-    );
-    final formResult = await _rpc(
-      '/v2/workorder/view/form/getNotRelationOrderForm',
-      [
-        catalog.id,
-        'apply',
-        {
-          'create_user': null,
-          'id': '$instanceId',
-          'service_catalog': catalog.id,
-        },
-      ],
-    );
-    final nodeId =
-        '${await _rpc('/v2/workorder/orderConfig/getNodeByServiceCatalog', [
-          catalog.id,
-        ])}';
-    final actions = await _rpc('/v2/workorder/action/list', [nodeId, '']);
-    return RepairParser.parseFormSession(
-      catalog: catalog,
-      instanceId: instanceId,
-      detail: detail,
-      formResult: formResult,
-      actions: actions,
-      nodeId: nodeId,
-      uid: _uid,
-      realName: _realName,
-      username: _username,
-    );
-  }
+  Future<void> prepareRepairOrdersSession() => _ensureIdentity();
 
   @override
-  Future<RepairFormSession> loadDraftForm(RepairOrder order) async {
-    final catalog = RepairCatalogs.resolveCatalog(order);
-    final session = await loadForm(catalog);
-    final typeId = RepairParser.extractOrderTypeId(
-      order,
-      fallback: session.ciType,
-    );
-
-    var draftData = <String, dynamic>{};
-    if (order.id.isNotEmpty) {
-      try {
-        final res = await _rpc('/v2/workorder/data/getById', [
-          typeId.isNotEmpty ? typeId : session.ciType,
-          order.id,
-        ]);
-        if (res is Map) {
-          draftData = res.cast<String, dynamic>();
-        }
-      } catch (_) {}
-    }
-
-    return RepairParser.buildDraftSession(
-      session: session,
-      order: order,
-      draftData: draftData,
-    );
-  }
+  Future<void> prepareRepairFormSession() => _ensureIdentity();
 
   @override
-  Future<List<RepairChoice>> references(String type, {String query = ''}) async {
-    dynamic result;
-    try {
-      result = await _rpc('/v2/cmdb/ci/page', [
-        type,
-        {
-          'pageSize': 100,
-          'pageIndex': 1,
-          'orders': [
-            {'name': 'display_name', 'type': 'asc'},
-          ],
-          'filter': {'query': query},
-        },
-      ]);
-    } catch (_) {
-      try {
-        result = await _rpc('/v2/cmdb/ci/list', [
-          type,
-          {
-            'attributes': ['id', 'display_name', 'name'],
-            'orders': [
-              {'name': 'display_name', 'type': 'asc'},
-            ],
-            'filter': <String, dynamic>{},
-          },
-        ]);
-      } catch (_) {
-        return const [];
-      }
-    }
-
-    return RepairParser.parseReferenceChoices(result);
-  }
+  Future<void> prepareDraftAttachmentsSession() async {}
 
   @override
-  Future<List<RepairChoice>> lookup(
-    String lookupType, {
-    List<String>? notInNames,
-  }) async {
-    try {
-      final andList = <Map<String, dynamic>>[
-        {
-          'simple': {
-            'name': 'lookup_type',
-            'operator': 'eq',
-            'value': lookupType,
-          },
-        },
-        if (notInNames != null && notInNames.isNotEmpty)
-          {
-            'simple': {
-              'name': 'name',
-              'operator': 'notin',
-              'value': notInNames,
-            },
-          },
-      ];
-
-      final result = await _rpc('/v2/cmdb/meta/lookup/page', [
-        {
-          'orders': [
-            {'name': 'index', 'type': 'asc'},
-          ],
-          'filter': {
-            'attribute': {'and': andList},
-            'query': '',
-          },
-          'pageSize': 20,
-          'pageIndex': 1,
-        },
-      ]);
-      return RepairParser.parseLookupChoices(result);
-    } catch (_) {
-      return const [];
-    }
-  }
+  Future<void> prepareOrderDetailSession() => _ensureIdentity();
 
   @override
-  Future<String> submit(
-    RepairFormSession session,
-    Map<String, dynamic> values, {
-    bool isDraft = false,
-  }) async {
-    final params = RepairParser.buildSubmitParams(
-      session,
-      values,
-      isDraft: isDraft,
-    );
-    final result = await _rpc(
-      '/v2/workorder/action/executeWithValidate',
-      params,
-    );
-    if (result is Map && result['state'] == true) return 'ok';
-    throw CampusException(isDraft ? '保存草稿失败，请稍后重试' : '提交失败，请检查必填项后重试');
-  }
+  Future<void> prepareExecuteActionSession() => _ensureIdentity();
 
   @override
   Future<RepairAttachment> uploadAttachment(
@@ -1566,8 +1408,8 @@ class _ServerRepairGateway implements RepairGateway {
           'fieldName': field.name,
           'fileName': fileName,
           'contentBase64': base64Encode(bytes),
-          'realName': _realName,
-          'uid': _uid,
+          'realName': repairRealName,
+          'uid': repairUid,
         },
       ),
     );
@@ -1580,192 +1422,6 @@ class _ServerRepairGateway implements RepairGateway {
       '/api/campus/repair/attachments/delete',
       data: <String, dynamic>{'fileId': fileId},
     );
-  }
-
-  @override
-  Future<List<RepairAttachment>> fetchDraftAttachments(
-    String instanceId,
-    String fieldName,
-  ) async {
-    try {
-      final res = await _rpc('/v2/file/list', [
-        {
-          'filter': {
-            'attribute': {
-              'simple': {
-                'name': 'instance',
-                'operator': 'eq',
-                'value': '$instanceId-$fieldName',
-              },
-            },
-          },
-          'orders': [
-            {'name': 'create_time', 'type': 'asc'},
-          ],
-        },
-      ]);
-      return RepairParser.parseAttachments(res);
-    } catch (_) {
-      return const <RepairAttachment>[];
-    }
-  }
-
-  @override
-  Future<RepairOrder> fetchOrderDetail(RepairOrder order) async {
-    await _ensureIdentity();
-    final typeId = RepairParser.extractOrderTypeId(order);
-
-    var detailMap = <String, dynamic>{};
-    try {
-      final res =
-          await _rpc('/v2/workorder/data/getById', [typeId, order.id]);
-      if (res is Map) {
-        detailMap = res.cast<String, dynamic>();
-      }
-    } catch (_) {}
-
-    String? nodeId;
-    try {
-      final res = await _rpc(
-        '/v2/workorder/orderConfig/getNodeByOrder',
-        [order.id],
-      );
-      if (res != null) {
-        nodeId = '$res';
-      }
-    } catch (_) {}
-
-    var actions = <RepairAction>[];
-    if (nodeId != null && nodeId.isNotEmpty) {
-      try {
-        final res =
-            await _rpc('/v2/workorder/action/list', [nodeId, order.id]);
-        actions = RepairParser.parseActionList(res);
-      } catch (_) {}
-    }
-
-    var logs = <RepairActivityLog>[];
-    try {
-      final res = await _rpc('/v2/cmdb/ci/list', [
-        '737fb2a0-a9a5-41fd-b36f-d32d604e2128',
-        {
-          'filter': {
-            'relation': [
-              {
-                'ids': [order.id],
-                'relationType': '42e2bb1d-2d74-4cc7-a53b-ba5413b14792',
-                'type': 'oneof',
-              },
-            ],
-          },
-          'orders': [
-            {'name': 'create_time', 'type': 'desc'},
-          ],
-        },
-      ]);
-      logs = RepairParser.parseActivityLogs(res);
-    } catch (_) {}
-
-    var attachments = <RepairAttachment>[];
-    try {
-      final res = await _rpc('/v2/file/list', [
-        {
-          'filter': {
-            'attribute': {
-              'simple': {
-                'name': 'instance',
-                'operator': 'eq',
-                'value': '${order.id}-scwttp',
-              },
-            },
-          },
-          'orders': [
-            {'name': 'create_time', 'type': 'desc'},
-          ],
-        },
-      ]);
-      attachments = RepairParser.parseAttachments(res);
-    } catch (_) {}
-
-    final merged = {
-      ...order.raw,
-      ...detailMap,
-      if (nodeId != null) 'node_id': nodeId,
-    };
-
-    return RepairOrder.fromJson(
-      merged,
-      logs: logs,
-      attachments: attachments,
-      actions: actions,
-    );
-  }
-
-  @override
-  Future<RepairOrder> fetchOrderDetailById(String orderId) async {
-    final allOrders = await Future.wait([
-      fetchOrders(ongoing: true),
-      fetchOrders(ongoing: false),
-      fetchOrders(ongoing: false, isDraft: true),
-    ]);
-    final matched = allOrders
-        .expand((x) => x)
-        .where((o) => o.id == orderId || o.code == orderId)
-        .firstOrNull;
-
-    final target = matched ??
-        RepairOrder(
-          id: orderId,
-          code: orderId,
-          title: '',
-          description: '',
-          catalog: '',
-          status: '',
-          statusId: '',
-          createdAt: null,
-          closedAt: null,
-          department: '',
-        );
-
-    return fetchOrderDetail(target);
-  }
-
-  @override
-  Future<bool> executeAction(
-    RepairOrder order,
-    RepairAction action, {
-    String? comment,
-    int? score,
-    Map<String, dynamic>? extraValues,
-  }) async {
-    await _ensureIdentity();
-    final params = RepairParser.buildExecuteActionParams(
-      order: order,
-      action: action,
-      realName: _realName,
-      username: _username,
-      extraValues: extraValues,
-    );
-
-    final result = await _rpc(
-      '/v2/workorder/action/executeWithValidate',
-      params,
-    );
-    if (result is Map && result['state'] == true) return true;
-    final msg = result is Map && result['error'] != null
-        ? '${result['error']}'
-        : '操作执行失败，请稍后重试';
-    throw CampusException(msg);
-  }
-
-  @override
-  Future<bool> cancelOrder(RepairOrder order, {RepairAction? action}) async {
-    final act = action ??
-        order.actions.firstWhere(
-          (a) => a.isCancel,
-          orElse: () => throw const CampusException('当前环节不支持取消报修'),
-        );
-    return executeAction(order, act);
   }
 
   @override

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../auth/campus_endpoints.dart';
 import '../contracts/campus_card_gateway.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
@@ -40,8 +41,7 @@ class CampusCardGatewayImpl
   /// 上游依赖 WebView 自动升级，纯 Dart 环境不会，详见 [_upgradeToHttps]。
   static const String defaultAuthEntryUrl =
       'https://auth.chaoxing.com/connect/oauth2/authorize?appid=5f1cdbd2506748a8a1d7cbe737e40d32&redirect_uri=http%3A%2F%2Ffin-serv.hunau.edu.cn%2Fhomecx%2FopenCXOAuthPage%3Furltype%3D1%26appId%3D5f1cdbd2506748a8a1d7cbe737e40d32%26appKey%3D8VT2Ov83Vv12M8ZC%26uid%3D22073114%26fidEnc%3Da915b52ee0aa18ad%26mappId%3D4556968%26formid%3Dnull&response_type=code&scope=snsapi_base&state=128516';
-  static const String defaultUserAgent =
-      'Mozilla/5.0 (Linux; Android 16; MEIZU 20 Build/BQ2A.251110.001-BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/147.0.7727.55 Mobile Safari/537.36 (device:MEIZU 20) Language/zh_CN com.chaoxing.mobile.hunannongyedaxue/ChaoXingStudy_1000257_5.3_android_phone_53_234 (Kalimdor)';
+  static const String defaultUserAgent = CampusEndpoints.chaoxingUserAgent;
 
   static const _paymentCodeTtl = Duration(seconds: 55);
   static const _sessionExpiredMarkers = [

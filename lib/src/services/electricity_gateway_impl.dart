@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../auth/campus_endpoints.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/electricity_gateway.dart';
 import '../contracts/host_ports.dart';
@@ -35,8 +36,7 @@ class ElectricityGatewayImpl implements ElectricityGateway {
 
   static const String defaultBaseUrl = 'https://fin-serv.hunau.edu.cn';
   static const String defaultFactoryCode = 'E013';
-  static const String defaultUserAgent =
-      'Mozilla/5.0 (Linux; Android 16; MEIZU 20 Build/BQ2A.251110.001-BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/147.0.7727.55 Mobile Safari/537.36 (device:MEIZU 20) Language/zh_CN com.chaoxing.mobile.hunannongyedaxue/ChaoXingStudy_1000257_5.3_android_phone_53_234 (Kalimdor)';
+  static const String defaultUserAgent = CampusEndpoints.chaoxingUserAgent;
 
   static const _sessionExpiredMarkers = [
     'openid无效',

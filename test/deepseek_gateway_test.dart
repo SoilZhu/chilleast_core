@@ -1,7 +1,26 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:chilleast_core/chilleast_core.dart';
+import 'package:dio/dio.dart';
 import 'package:test/test.dart';
+
+class _FakeHttpClientAdapter implements HttpClientAdapter {
+  _FakeHttpClientAdapter(this._handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) _handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) =>
+      _handler(options);
+
+  @override
+  void close({bool force = false}) {}
+}
 
 void main() {
   group('DeepSeekGatewayImpl.parseSseLine', () {
@@ -87,6 +106,150 @@ void main() {
       expect(msg.parentMessageId, isNull);
       expect(msg.query, '你是谁');
       expect(msg.answer, '我是校园助手');
+    });
+  });
+
+  group('DeepSeekGatewayImpl token refresh retry', () {
+    test('refreshes token once and retries listConversations on 401', () async {
+      var passportCalls = 0;
+      var listCalls = 0;
+      final seenAuthHeaders = <String?>[];
+
+      final dio = Dio(BaseOptions(validateStatus: (_) => true));
+      dio.httpClientAdapter = _FakeHttpClientAdapter((options) async {
+        if (options.path.endsWith('/api/passport')) {
+          passportCalls++;
+          final token = passportCalls == 1 ? 'tok-old' : 'tok-new';
+          return ResponseBody.fromString(
+            jsonEncode({'access_token': token}),
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        if (options.path.endsWith('/api/conversations')) {
+          listCalls++;
+          seenAuthHeaders.add(options.headers['Authorization'] as String?);
+          if (listCalls == 1) {
+            return ResponseBody.fromString(
+              jsonEncode({'code': 'unauthorized', 'message': 'Invalid token'}),
+              401,
+              headers: {
+                Headers.contentTypeHeader: ['application/json'],
+              },
+            );
+          }
+          return ResponseBody.fromString(
+            jsonEncode({'data': []}),
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        return ResponseBody.fromString('{}', 404);
+      });
+
+      final gateway = DeepSeekGatewayImpl(dio: dio);
+      final convs = await gateway.listConversations();
+
+      expect(convs, isEmpty);
+      expect(passportCalls, 2);
+      expect(seenAuthHeaders[0], 'Bearer tok-old');
+      expect(seenAuthHeaders[1], 'Bearer tok-new');
+    });
+
+    test('refreshes token once and retries sendMessageStream on 401', () async {
+      var passportCalls = 0;
+      var chatCalls = 0;
+      final seenAuthHeaders = <String?>[];
+
+      final dio = Dio(BaseOptions(validateStatus: (_) => true));
+      dio.httpClientAdapter = _FakeHttpClientAdapter((options) async {
+        if (options.path.endsWith('/api/passport')) {
+          passportCalls++;
+          final token = passportCalls == 1 ? 'tok-old' : 'tok-new';
+          return ResponseBody.fromString(
+            jsonEncode({'access_token': token}),
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        if (options.path.endsWith('/api/chat-messages')) {
+          chatCalls++;
+          seenAuthHeaders.add(options.headers['Authorization'] as String?);
+          if (chatCalls == 1) {
+            return ResponseBody.fromString(
+              jsonEncode({'message': 'Invalid token'}),
+              401,
+              headers: {
+                Headers.contentTypeHeader: ['application/json'],
+              },
+            );
+          }
+          final sse = 'data: ${jsonEncode({
+                'event': 'message',
+                'conversation_id': 'c1',
+                'message_id': 'm1',
+                'answer': 'hello',
+              })}\n\n'
+              'data: ${jsonEncode({
+                'event': 'message_end',
+                'conversation_id': 'c1',
+                'id': 'm1',
+              })}\n\n';
+          return ResponseBody.fromString(
+            sse,
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['text/event-stream'],
+            },
+          );
+        }
+        return ResponseBody.fromString('{}', 404);
+      });
+
+      final gateway = DeepSeekGatewayImpl(dio: dio);
+      final events = await gateway.sendMessageStream(query: 'hi').toList();
+
+      expect(passportCalls, 2);
+      expect(chatCalls, 2);
+      expect(seenAuthHeaders, ['Bearer tok-old', 'Bearer tok-new']);
+      expect(events.first.type, DeepSeekStreamEventType.messageDelta);
+      expect(events.first.answerDelta, 'hello');
+      expect(events.last.type, DeepSeekStreamEventType.messageEnd);
+    });
+
+    test('yields error event on non-401 HTTP failure in sendMessageStream', () async {
+      final dio = Dio(BaseOptions(validateStatus: (_) => true));
+      dio.httpClientAdapter = _FakeHttpClientAdapter((options) async {
+        if (options.path.endsWith('/api/passport')) {
+          return ResponseBody.fromString(
+            jsonEncode({'access_token': 'tok-1'}),
+            200,
+            headers: {
+              Headers.contentTypeHeader: ['application/json'],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          jsonEncode({'message': 'upstream busy'}),
+          503,
+          headers: {
+            Headers.contentTypeHeader: ['application/json'],
+          },
+        );
+      });
+
+      final gateway = DeepSeekGatewayImpl(dio: dio);
+      final events = await gateway.sendMessageStream(query: 'hi').toList();
+
+      expect(events, hasLength(1));
+      expect(events.first.type, DeepSeekStreamEventType.error);
+      expect(events.first.errorMessage, 'upstream busy');
     });
   });
 }

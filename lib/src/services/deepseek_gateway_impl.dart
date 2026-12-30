@@ -126,18 +126,90 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
     };
   }
 
+  /// Requests a fresh token if [statusCode] indicates an expired/invalid
+  /// Dify WebApp token (`401` or unauthorized error body), and retries once.
+  bool _isTokenExpiredResponse(Response<dynamic> response) {
+    final status = response.statusCode ?? 0;
+    if (status == 401) return true;
+    final raw = response.data;
+    if (raw == null || raw is ResponseBody) return false;
+    try {
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      if (decoded is Map) {
+        final code = (decoded['code'] ?? '').toString().toLowerCase();
+        final message = (decoded['message'] ?? '').toString().toLowerCase();
+        if (code == 'unauthorized' ||
+            code == 'invalid_token' ||
+            message.contains('invalid token') ||
+            message.contains('token expired') ||
+            message.contains('authorization header')) {
+          return true;
+        }
+      }
+    } catch (_) {
+      // Non-JSON error body; rely on HTTP status only.
+    }
+    return false;
+  }
+
+  Future<Response<dynamic>> _getWithTokenRetry(
+    String url, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    var headers = await _authHeaders();
+    var response = await _dio.get<dynamic>(
+      url,
+      queryParameters: queryParameters,
+      options: Options(headers: headers),
+    );
+    if (_isTokenExpiredResponse(response)) {
+      _logger?.call(
+        CampusLogLevel.info,
+        'DeepSeek token rejected (HTTP ${response.statusCode}), refreshing',
+      );
+      headers = await _authHeaders(forceRefresh: true);
+      response = await _dio.get<dynamic>(
+        url,
+        queryParameters: queryParameters,
+        options: Options(headers: headers),
+      );
+    }
+    return response;
+  }
+
+  Future<Response<dynamic>> _postWithTokenRetry(
+    String url, {
+    Object? data,
+  }) async {
+    var headers = await _authHeaders();
+    var response = await _dio.post<dynamic>(
+      url,
+      data: data,
+      options: Options(headers: headers),
+    );
+    if (_isTokenExpiredResponse(response)) {
+      _logger?.call(
+        CampusLogLevel.info,
+        'DeepSeek token rejected (HTTP ${response.statusCode}), refreshing',
+      );
+      headers = await _authHeaders(forceRefresh: true);
+      response = await _dio.post<dynamic>(
+        url,
+        data: data,
+        options: Options(headers: headers),
+      );
+    }
+    return response;
+  }
+
   @override
   Future<DeepSeekSiteInfo> fetchSiteInfo() async {
-    final headers = await _authHeaders();
     String title = '湖南农业大学 DeepSeek';
     String opening = '我是湖南农业大学DeepSeek机器人，请问有什么可以帮您的吗？';
     bool retriever = false;
 
     try {
-      final siteResp = await _dio.get<dynamic>(
-        '$baseUrl/api/site',
-        options: Options(headers: headers),
-      );
+      final siteResp = await _getWithTokenRetry('$baseUrl/api/site');
       final siteMap = _asMap(siteResp.data);
       final site = siteMap['site'];
       if (site is Map && site['title'] is String) {
@@ -148,10 +220,7 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
     }
 
     try {
-      final paramResp = await _dio.get<dynamic>(
-        '$baseUrl/api/parameters',
-        options: Options(headers: headers),
-      );
+      final paramResp = await _getWithTokenRetry('$baseUrl/api/parameters');
       final paramMap = _asMap(paramResp.data);
       final os = paramMap['opening_statement'];
       if (os is String && os.isNotEmpty) {
@@ -179,14 +248,11 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
   Future<List<DeepSeekConversation>> listConversations({
     int limit = 100,
   }) async {
-    final headers = await _authHeaders();
     final pinned = await _fetchConversationPage(
-      headers: headers,
       limit: limit,
       pinned: true,
     );
     final normal = await _fetchConversationPage(
-      headers: headers,
       limit: limit,
       pinned: false,
     );
@@ -194,17 +260,15 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
   }
 
   Future<List<DeepSeekConversation>> _fetchConversationPage({
-    required Map<String, String> headers,
     required int limit,
     required bool pinned,
   }) async {
-    final response = await _dio.get<dynamic>(
+    final response = await _getWithTokenRetry(
       '$baseUrl/api/conversations',
       queryParameters: {
         'limit': limit,
         'pinned': pinned.toString(),
       },
-      options: Options(headers: headers),
     );
     final map = _asMap(response.data);
     final data = map['data'];
@@ -226,15 +290,13 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
     int limit = 20,
     String lastId = '',
   }) async {
-    final headers = await _authHeaders();
-    final response = await _dio.get<dynamic>(
+    final response = await _getWithTokenRetry(
       '$baseUrl/api/messages',
       queryParameters: {
         'conversation_id': conversationId,
         'limit': limit,
         'last_id': lastId,
       },
-      options: Options(headers: headers),
     );
     final map = _asMap(response.data);
     final data = map['data'];
@@ -250,14 +312,12 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
     required String conversationId,
     required String name,
   }) async {
-    final headers = await _authHeaders();
-    final response = await _dio.post<dynamic>(
+    final response = await _postWithTokenRetry(
       '$baseUrl/api/conversations/$conversationId/name',
       data: jsonEncode({
         'auto_generate': false,
         'name': name.trim(),
       }),
-      options: Options(headers: headers),
     );
     return DeepSeekConversation.fromJson(_asMap(response.data));
   }
@@ -268,34 +328,69 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
     String conversationId = '',
     String? parentMessageId,
   }) async* {
-    final headers = await _authHeaders();
-    final body = {
+    final body = jsonEncode({
       'response_mode': 'streaming',
       'conversation_id': conversationId,
       'files': const <dynamic>[],
       'query': query,
       'inputs': const <String, dynamic>{},
       'parent_message_id': parentMessageId,
-    };
+    });
 
-    final response = await _dio.post<ResponseBody>(
-      '$baseUrl/api/chat-messages',
-      data: jsonEncode(body),
-      options: Options(
-        responseType: ResponseType.stream,
-        headers: {
-          ...headers,
-          'Accept': 'text/event-stream',
-        },
-        receiveTimeout: const Duration(minutes: 2),
-      ),
-    );
+    Future<Response<ResponseBody>> doPost({bool forceRefresh = false}) async {
+      final headers = await _authHeaders(forceRefresh: forceRefresh);
+      return _dio.post<ResponseBody>(
+        '$baseUrl/api/chat-messages',
+        data: body,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {
+            ...headers,
+            'Accept': 'text/event-stream',
+          },
+          receiveTimeout: const Duration(minutes: 2),
+        ),
+      );
+    }
+
+    var response = await doPost();
+    if (response.statusCode == 401) {
+      _logger?.call(
+        CampusLogLevel.info,
+        'DeepSeek stream rejected (HTTP 401), refreshing token and retrying',
+      );
+      await response.data?.stream.drain<void>().catchError((_) {});
+      response = await doPost(forceRefresh: true);
+    }
 
     final streamBody = response.data;
     if (streamBody == null) {
       yield const DeepSeekStreamEvent(
         type: DeepSeekStreamEventType.error,
         errorMessage: '未收到流式响应',
+      );
+      return;
+    }
+
+    final status = response.statusCode ?? 200;
+    if (status >= 400) {
+      final rawText = await streamBody.stream
+          .cast<List<int>>()
+          .transform(const Utf8Decoder(allowMalformed: true))
+          .join();
+      String message = '对话请求失败（HTTP $status）';
+      try {
+        final decoded = jsonDecode(rawText);
+        if (decoded is Map && decoded['message'] is String) {
+          final m = (decoded['message'] as String).trim();
+          if (m.isNotEmpty) message = m;
+        }
+      } catch (_) {
+        // Keep default status-based message.
+      }
+      yield DeepSeekStreamEvent(
+        type: DeepSeekStreamEventType.error,
+        errorMessage: message,
       );
       return;
     }
@@ -317,11 +412,7 @@ class DeepSeekGatewayImpl implements DeepSeekGateway {
   Future<void> stopMessage({required String taskId}) async {
     final trimmed = taskId.trim();
     if (trimmed.isEmpty) return;
-    final headers = await _authHeaders();
-    await _dio.post<dynamic>(
-      '$baseUrl/api/chat-messages/$trimmed/stop',
-      options: Options(headers: headers),
-    );
+    await _postWithTokenRetry('$baseUrl/api/chat-messages/$trimmed/stop');
   }
 
   /// Parses a single SSE line from Dify `/api/chat-messages`.

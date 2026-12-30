@@ -165,9 +165,60 @@ void main() {
       expect(res.statusCode, equals(200));
       expect(res.finalUri.host, equals('xgxt.hunau.edu.cn'));
       expect(controller.isAutoFallbackActive, isTrue);
+      expect(controller.autoFallbackHosts, contains('xgxt.hunau.edu.cn'));
       expect(ticketEnsured, isTrue);
       expect(adapter.requestedUris.first.host, equals('xgxt.hunau.edu.cn'));
       expect(adapter.requestedUris.last.host, equals('webvpn.hunau.edu.cn'));
+    });
+
+    test('auto mode fallback is scoped per host and its subdomains', () {
+      final controller = WebVpnProxyController(mode: CampusProxyMode.auto);
+
+      controller.activateAutoFallback(Uri.parse('https://jwxt.hunau.edu.cn/'));
+
+      expect(
+        controller.shouldProxy(Uri.parse('https://jwxt.hunau.edu.cn/jsxsd/')),
+        isTrue,
+      );
+      expect(
+        controller.shouldProxy(Uri.parse('https://sub.jwxt.hunau.edu.cn/api')),
+        isTrue,
+      );
+      expect(
+        controller.shouldProxy(Uri.parse('https://notjwxt.hunau.edu.cn/')),
+        isFalse,
+      );
+      expect(
+        controller.shouldProxy(Uri.parse('https://portal.hunau.edu.cn/')),
+        isFalse,
+      );
+      expect(
+        controller.canAutoFallback(Uri.parse('https://portal.hunau.edu.cn/')),
+        isTrue,
+      );
+      expect(
+        controller.canAutoFallback(Uri.parse('https://sub.jwxt.hunau.edu.cn/')),
+        isFalse,
+      );
+
+      // Apex domain only matches itself and does not cascade to subdomains.
+      controller.activateAutoFallback(Uri.parse('https://hunau.edu.cn/news'));
+      expect(
+        controller.shouldProxy(Uri.parse('https://hunau.edu.cn/index')),
+        isTrue,
+      );
+      expect(
+        controller.shouldProxy(Uri.parse('https://ehall.hunau.edu.cn/')),
+        isFalse,
+      );
+
+      controller.resetAutoFallback();
+      expect(controller.isAutoFallbackActive, isFalse);
+      expect(controller.autoFallbackHosts, isEmpty);
+      expect(
+        controller.shouldProxy(Uri.parse('https://jwxt.hunau.edu.cn/')),
+        isFalse,
+      );
     });
   });
 

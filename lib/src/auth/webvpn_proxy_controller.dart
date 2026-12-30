@@ -8,7 +8,9 @@ import 'campus_cookie_jar.dart';
 ///
 /// Supports three modes:
 /// - [CampusProxyMode.auto]: direct by default; automatically activates
-///   WebVPN fallback when a direct campus request fails due to connectivity.
+///   per-host WebVPN fallback (including subdomains, except the apex domain
+///   `hunau.edu.cn` which only matches itself) when a direct campus request
+///   fails due to connectivity.
 /// - [CampusProxyMode.direct]: never proxies via WebVPN.
 /// - [CampusProxyMode.webvpn]: always proxies matching `*.hunau.edu.cn` hosts.
 class WebVpnProxyController {
@@ -22,18 +24,22 @@ class WebVpnProxyController {
 
   static const String ticketCookieName =
       'wengine_vpn_ticketwebvpn_hunau_edu_cn';
+  static const String _apexHost = 'hunau.edu.cn';
 
   final WebVpnUrlCodec codec;
   final CampusLogger? logger;
   final void Function()? onStateChanged;
 
   CampusProxyMode _mode;
-  bool _autoFallbackActive = false;
+  final Set<String> _autoFallbackHosts = <String>{};
   Future<void>? _inFlightTicket;
 
   CampusProxyMode get mode => _mode;
 
-  bool get isAutoFallbackActive => _autoFallbackActive;
+  bool get isAutoFallbackActive => _autoFallbackHosts.isNotEmpty;
+
+  /// Hosts that have triggered WebVPN auto-fallback in [CampusProxyMode.auto].
+  Set<String> get autoFallbackHosts => Set.unmodifiable(_autoFallbackHosts);
 
   /// Whether WebVPN proxying is currently active for matching hosts.
   bool get isWebVpnActive {
@@ -43,7 +49,7 @@ class WebVpnProxyController {
       case CampusProxyMode.direct:
         return false;
       case CampusProxyMode.auto:
-        return _autoFallbackActive;
+        return _autoFallbackHosts.isNotEmpty;
     }
   }
 
@@ -52,7 +58,7 @@ class WebVpnProxyController {
     if (_mode == nextMode) return;
     _mode = nextMode;
     if (nextMode != CampusProxyMode.auto) {
-      _autoFallbackActive = false;
+      _autoFallbackHosts.clear();
     }
     logger?.call(
       CampusLogLevel.info,
@@ -62,34 +68,66 @@ class WebVpnProxyController {
   }
 
   /// Returns `true` if [uri] should be routed through WebVPN right now.
-  bool shouldProxy(Uri uri) => isWebVpnActive && codec.shouldProxy(uri);
+  bool shouldProxy(Uri uri) {
+    if (!codec.shouldProxy(uri)) return false;
+    switch (_mode) {
+      case CampusProxyMode.webvpn:
+        return true;
+      case CampusProxyMode.direct:
+        return false;
+      case CampusProxyMode.auto:
+        return _matchesFallbackHost(uri.host);
+    }
+  }
 
   /// Returns `true` if a connectivity failure on [uri] can trigger auto fallback.
   bool canAutoFallback(Uri uri) =>
       _mode == CampusProxyMode.auto &&
-      !_autoFallbackActive &&
-      codec.shouldProxy(uri);
+      codec.shouldProxy(uri) &&
+      !_matchesFallbackHost(uri.host);
 
-  /// Activates WebVPN fallback in [CampusProxyMode.auto].
-  void activateAutoFallback() {
-    if (_mode != CampusProxyMode.auto || _autoFallbackActive) return;
-    _autoFallbackActive = true;
+  /// Activates WebVPN fallback for [uri]'s host in [CampusProxyMode.auto].
+  ///
+  /// Subdomains of the recorded host inherit the fallback, except for the
+  /// apex domain `hunau.edu.cn`, which only matches itself.
+  void activateAutoFallback(Uri uri) {
+    if (_mode != CampusProxyMode.auto || !codec.shouldProxy(uri)) return;
+    final host = _normalizeHost(uri.host);
+    if (host.isEmpty || !_autoFallbackHosts.add(host)) return;
     logger?.call(
       CampusLogLevel.info,
-      'WebVPN auto-fallback activated after campus connectivity failure',
+      'WebVPN auto-fallback activated for $host after campus connectivity failure',
     );
     onStateChanged?.call();
   }
 
   /// Resets [CampusProxyMode.auto] back to direct-first (e.g. on Wi-Fi change).
   void resetAutoFallback() {
-    if (!_autoFallbackActive) return;
-    _autoFallbackActive = false;
+    if (_autoFallbackHosts.isEmpty) return;
+    _autoFallbackHosts.clear();
     logger?.call(
       CampusLogLevel.debug,
       'WebVPN auto-fallback reset to direct-first',
     );
     onStateChanged?.call();
+  }
+
+  bool _matchesFallbackHost(String rawHost) {
+    final host = _normalizeHost(rawHost);
+    if (host.isEmpty) return false;
+    for (final entry in _autoFallbackHosts) {
+      if (host == entry) return true;
+      if (entry != _apexHost && host.endsWith('.$entry')) return true;
+    }
+    return false;
+  }
+
+  static String _normalizeHost(String host) {
+    var normalized = host.trim().toLowerCase();
+    while (normalized.endsWith('.')) {
+      normalized = normalized.substring(0, normalized.length - 1);
+    }
+    return normalized;
   }
 
   /// Returns `true` if [jar] already holds a WebVPN ticket cookie.

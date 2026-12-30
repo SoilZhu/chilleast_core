@@ -267,7 +267,7 @@ class SessionDio {
           CampusLogLevel.info,
           'SessionDio: HTTP 483 on ${response.requestOptions.uri.host}, falling back to WebVPN',
         );
-        controller.activateAutoFallback();
+        controller.activateAutoFallback(response.requestOptions.uri);
         try {
           final ensureTicket = _onEnsureWebVpnTicket;
           if (ensureTicket != null) {
@@ -361,7 +361,7 @@ class SessionDio {
       return;
     }
 
-    controller.activateAutoFallback();
+    controller.activateAutoFallback(reqOptions.uri);
     try {
       final ensureTicket = _onEnsureWebVpnTicket;
       if (ensureTicket != null) {

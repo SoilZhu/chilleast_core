@@ -456,7 +456,7 @@ class CampusHttpClient {
             controller != null &&
             controller.canAutoFallback(logicalUri) &&
             isConnectivityDioException(error)) {
-          controller.activateAutoFallback();
+          controller.activateAutoFallback(logicalUri);
           useProxy = true;
           continue;
         }

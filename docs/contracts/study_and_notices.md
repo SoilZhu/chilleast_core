@@ -74,7 +74,12 @@ Fetches full detail payload for a notice.
 ```ts
 interface NoticeDetailResponse {
   ok: true;
-  data: Record<string, unknown>; // upstream notice detail JSON
+  data: Record<string, unknown>; // upstream notice detail JSON (`msg`)
+  // Common rich fields parsed by `NoticeParser.parseNoticeDetail`:
+  // - `rtf_content` (string, HTML), `isRtf` (0 | 1)
+  // - `imgs` (array of { imgUrl, litimg?, width?, height?, litWidth?, litHeight? })
+  // - `attachment` (JSON string array of { attachmentType, cid, att_clouddisk })
+  // - `createrPic` (string, optional avatar URL), `createrPuid` (number, optional)
 }
 ```
 

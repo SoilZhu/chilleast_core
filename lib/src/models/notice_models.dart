@@ -11,6 +11,8 @@ class MessageModel {
     required this.countAll,
     required this.countRead,
     this.uuid = '',
+    this.createrPic,
+    this.createrPuid,
   });
 
   final String idCode;
@@ -24,8 +26,15 @@ class MessageModel {
   final int countRead;
   final String uuid;
 
+  /// Optional teacher avatar URL (`createrPic` or derived from `createrPuid`).
+  final String? createrPic;
+
+  /// Optional teacher Chaoxing puid (`createrPuid` / `createrId`).
+  final int? createrPuid;
+
   /// Parses legacy fusion-portal JSON format.
   factory MessageModel.fromJson(Map<String, dynamic> json) {
+    final createrPuid = _parseNullableInt(json['createrPuid'] ?? json['createrId']);
     return MessageModel(
       idCode: json['idCode']?.toString() ?? '',
       title: json['title']?.toString() ?? '',
@@ -37,6 +46,8 @@ class MessageModel {
       countAll: _parseInt(json['countAll']),
       countRead: _parseInt(json['countRead']),
       uuid: json['uuid']?.toString() ?? '',
+      createrPic: _resolveAvatarUrl(json['createrPic'], createrPuid),
+      createrPuid: createrPuid,
     );
   }
 
@@ -53,6 +64,8 @@ class MessageModel {
     final isReadValue = _parseInt(json['isread']);
     final countAll = _parseInt(json['count_all']);
     final countRead = _parseInt(json['count_read']);
+    final createrPuid =
+        _parseNullableInt(json['createrPuid'] ?? json['createrId']);
 
     return MessageModel(
       idCode: json['idCode']?.toString() ?? '',
@@ -65,7 +78,18 @@ class MessageModel {
       countAll: countAll,
       countRead: countRead,
       uuid: json['uuid']?.toString() ?? '',
+      createrPic: _resolveAvatarUrl(json['createrPic'], createrPuid),
+      createrPuid: createrPuid,
     );
+  }
+
+  static String? _resolveAvatarUrl(dynamic rawPic, int? puid) {
+    final explicit = _nonEmptyString(rawPic);
+    if (explicit != null) return explicit;
+    if (puid != null && puid > 0) {
+      return 'https://photo.chaoxing.com/p/${puid}_120?flag=1&psize=120_120c&ext=jpg';
+    }
+    return null;
   }
 
   static String _extractTitle(Map<String, dynamic> json) {
@@ -113,6 +137,8 @@ class MessageModel {
         'countAll': countAll,
         'countRead': countRead,
         if (uuid.isNotEmpty) 'uuid': uuid,
+        if (createrPic != null) 'createrPic': createrPic,
+        if (createrPuid != null) 'createrPuid': createrPuid,
       };
 
   @override

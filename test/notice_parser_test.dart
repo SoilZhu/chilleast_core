@@ -184,5 +184,34 @@ void main() {
       expect(detail.blocks[1], isA<NoticeImageBlock>());
       expect(detail.blocks[2], isA<NoticeAttachmentBlock>());
     });
+
+    test('MessageModel resolves createrPic directly or from createrPuid', () {
+      final fromExplicit = MessageModel.fromChaoxingJson({
+        'idCode': 'm1',
+        'content': 'hello',
+        'createrName': '王老师',
+        'createrPic': 'https://photo.chaoxing.com/p/10000002_120?flag=1',
+        'createrPuid': 10000002,
+        'insertTime': 1766665823000,
+      });
+      expect(fromExplicit.createrPic,
+          'https://photo.chaoxing.com/p/10000002_120?flag=1');
+      expect(fromExplicit.createrPuid, 10000002);
+
+      final fromPuid = MessageModel.fromChaoxingJson({
+        'idCode': 'm2',
+        'content': 'hello',
+        'createrName': '赵老师',
+        'createrId': 10000003,
+        'insertTime': 1766665823000,
+      });
+      expect(fromPuid.createrPic,
+          'https://photo.chaoxing.com/p/10000003_120?flag=1&psize=120_120c&ext=jpg');
+      expect(fromPuid.createrPuid, 10000003);
+
+      final roundTrip = MessageModel.fromJson(fromPuid.toJson());
+      expect(roundTrip.createrPic, fromPuid.createrPic);
+      expect(roundTrip.createrPuid, 10000003);
+    });
   });
 }

@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import '../auth/campus_endpoints.dart';
 import '../auth/http_retry.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_exception.dart';
 import '../contracts/host_ports.dart';
 import '../models/classroom_models.dart';
 import '../parsers/classroom_parser.dart';
+import '_ydjwxt_client.dart';
 
 /// Pure-Dart implementation of [ClassroomGateway] talking to YDJWXT.
 class ClassroomGatewayImpl implements ClassroomGateway {
@@ -21,31 +23,13 @@ class ClassroomGatewayImpl implements ClassroomGateway {
         _userAgent = userAgent;
 
   static const String defaultBaseUrl = 'https://ydjwxt.hunau.edu.cn/njwhd';
-  static const String defaultUserAgent =
-      'Mozilla/5.0 (Linux; Android 16; MEIZU 20 Build/BQ2A.251110.001-BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/147.0.7727.55 Mobile Safari/537.36 (device:MEIZU 20) Language/zh_CN com.chaoxing.mobile.hunannongyedaxue/ChaoXingStudy_1000257_5.3_android_phone_53_234 (Kalimdor)';
+  static const String defaultUserAgent = CampusEndpoints.chaoxingUserAgent;
 
   final Dio _dio;
   final YdjwxtTokenDelegate _tokenDelegate;
   final CampusLogger? _logger;
   final String _baseUrl;
   final String _userAgent;
-
-  void _log(CampusLogLevel level, String message) {
-    _logger?.call(level, message);
-  }
-
-  Map<String, String> _buildHeaders(
-    String token, {
-    String? contentType = 'application/json',
-  }) =>
-      {
-        'token': token,
-        'User-Agent': _userAgent,
-        'Referer': 'https://ydjwxt.hunau.edu.cn/hnnydx/',
-        'Accept': 'application/json, text/plain, */*',
-        'Origin': 'https://ydjwxt.hunau.edu.cn',
-        if (contentType != null) 'Content-Type': contentType,
-      };
 
   Future<Map<String, dynamic>> _postJson(
     String path, {
@@ -61,7 +45,11 @@ class ClassroomGatewayImpl implements ClassroomGateway {
       queryParameters: queryParameters,
       data: data,
       options: Options(
-        headers: _buildHeaders(token, contentType: contentType),
+        headers: buildYdjwxtHeaders(
+          token: token,
+          userAgent: _userAgent,
+          contentType: contentType,
+        ),
         extra: idempotent ? HttpRetryPolicy.idempotentReadExtra : null,
       ),
     );
@@ -86,54 +74,26 @@ class ClassroomGatewayImpl implements ClassroomGateway {
   Future<T> _withTokenRetry<T>(
     Future<T> Function(String token) action, {
     required String actionLabel,
-  }) async {
-    return _runWithRetry(action, actionLabel: actionLabel, isRetry: false);
-  }
-
-  Future<T> _runWithRetry<T>(
-    Future<T> Function(String token) action, {
-    required String actionLabel,
-    required bool isRetry,
-  }) async {
-    try {
-      final token = await _tokenDelegate.getToken(forceRefresh: isRetry);
-      return await action(token);
-    } on _AuthRetryRequiredException catch (e) {
-      if (!isRetry) {
-        _log(
-          CampusLogLevel.warning,
-          '$actionLabel auth expired (${e.message}), retrying with fresh token...',
-        );
-        return _runWithRetry(action, actionLabel: actionLabel, isRetry: true);
-      }
-      throw CampusException(e.message, code: e.code);
-    } on DioException catch (e, st) {
-      if (!isRetry &&
-          (e.response?.statusCode == 401 || e.response?.statusCode == 403)) {
-        _log(
-          CampusLogLevel.warning,
-          'HTTP ${e.response?.statusCode} in $actionLabel, retrying...',
-        );
-        return _runWithRetry(action, actionLabel: actionLabel, isRetry: true);
-      }
-      _log(CampusLogLevel.error, '$actionLabel failed: $e');
-      throw NetworkFailureException(
-        '$actionLabel失败: ${e.message}',
-        e.response?.statusCode?.toString(),
-        e,
-        st,
+  }) =>
+      runYdjwxtWithTokenRetry(
+        tokenDelegate: _tokenDelegate,
+        logger: _logger,
+        logTarget: actionLabel,
+        errorPrefix: '$actionLabel失败',
+        isAuthError: (e) => ClassroomParser.isAuthError({
+          'code': e.code,
+          'msg': e.message,
+        }),
+        authRetryLogMessage: (e) =>
+            '$actionLabel auth expired (${e.message}), retrying with fresh token...',
+        logDioError: true,
+        action: action,
       );
-    }
-  }
 
   void _ensureSuccess(Map<String, dynamic> map, String actionLabel) {
     if (ClassroomParser.isSuccess(map)) return;
     final msg = ClassroomParser.extractMessage(map) ?? '$actionLabel失败';
-    final code = map['code']?.toString();
-    if (ClassroomParser.isAuthError(map)) {
-      throw _AuthRetryRequiredException(msg, code: code);
-    }
-    throw CampusException(msg, code: code);
+    throw CampusException(msg, code: map['code']?.toString());
   }
 
   @override
@@ -360,10 +320,4 @@ class ClassroomGatewayImpl implements ClassroomGateway {
       actionLabel: '撤销借教室申请',
     );
   }
-}
-
-class _AuthRetryRequiredException implements Exception {
-  const _AuthRetryRequiredException(this.message, {this.code});
-  final String message;
-  final String? code;
 }

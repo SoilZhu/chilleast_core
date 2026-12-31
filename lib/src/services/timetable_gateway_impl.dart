@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import '../auth/campus_endpoints.dart';
 import '../auth/http_retry.dart';
 import '../contracts/academic_gateways.dart';
 import '../contracts/campus_exception.dart';
@@ -6,6 +7,7 @@ import '../contracts/host_ports.dart';
 import '../models/course_model.dart';
 import '../models/timetable_models.dart';
 import '../parsers/ydjwxt_json_parser.dart';
+import '_ydjwxt_client.dart';
 
 /// Pure-Dart implementation of [TimetableGateway] talking to YDJWXT.
 class TimetableGatewayImpl implements TimetableGateway {
@@ -23,18 +25,13 @@ class TimetableGatewayImpl implements TimetableGateway {
 
   static const String defaultApiUrl =
       'https://ydjwxt.hunau.edu.cn/njwhd/student/curriculum';
-  static const String defaultUserAgent =
-      'Mozilla/5.0 (Linux; Android 16; MEIZU 20 Build/BQ2A.251110.001-BP2A.250605.031.A3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/147.0.7727.55 Mobile Safari/537.36 (device:MEIZU 20) Language/zh_CN com.chaoxing.mobile.hunannongyedaxue/ChaoXingStudy_1000257_5.3_android_phone_53_234 (Kalimdor)';
+  static const String defaultUserAgent = CampusEndpoints.chaoxingUserAgent;
 
   final Dio _dio;
   final YdjwxtTokenDelegate _tokenDelegate;
   final CampusLogger? _logger;
   final String _apiUrl;
   final String _userAgent;
-
-  void _log(CampusLogLevel level, String message) {
-    _logger?.call(level, message);
-  }
 
   @override
   Future<Map<String, dynamic>> fetchRawWeekJson(int week) async {
@@ -50,14 +47,7 @@ class TimetableGatewayImpl implements TimetableGateway {
       final response = await _dio.post<dynamic>(
         '$_apiUrl?week=$week&kbjcmsid=',
         options: Options(
-          headers: {
-            'token': token,
-            'User-Agent': _userAgent,
-            'Referer': 'https://ydjwxt.hunau.edu.cn/hnnydx/',
-            'Accept': 'application/json, text/plain, */*',
-            'Origin': 'https://ydjwxt.hunau.edu.cn',
-            'Content-Type': 'application/json',
-          },
+          headers: buildYdjwxtHeaders(token: token, userAgent: _userAgent),
           extra: HttpRetryPolicy.idempotentReadExtra,
         ),
       );
@@ -103,8 +93,10 @@ class TimetableGatewayImpl implements TimetableGateway {
       final week1Json = await _fetchRawWeekJsonWithToken(1, token);
       calculatedFirstWeekMonday = YdjwxtJsonParser.extractFirstWeekMonday(
         week1Json,
-        onError: (e) =>
-            _log(CampusLogLevel.warning, 'extractFirstWeekMonday failed: $e'),
+        onError: (e) => _logger?.call(
+          CampusLogLevel.warning,
+          'extractFirstWeekMonday failed: $e',
+        ),
       );
     }
 
@@ -119,8 +111,10 @@ class TimetableGatewayImpl implements TimetableGateway {
       allWeeksData.add(
         YdjwxtJsonParser.parseWeekJson(
           rawJson,
-          onError: (e) =>
-              _log(CampusLogLevel.warning, 'parseWeekJson failed: $e'),
+          onError: (e) => _logger?.call(
+            CampusLogLevel.warning,
+            'parseWeekJson failed: $e',
+          ),
         ),
       );
     }

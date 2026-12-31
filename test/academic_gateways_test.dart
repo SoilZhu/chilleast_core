@@ -579,4 +579,70 @@ void main() {
       expect(detail.holdings.single.barcode, 'B100');
     });
   });
+
+  group('Shared YDJWXT helper & User-Agent contracts', () {
+    test('ClassroomGatewayImpl retries once on auth error and HTTP 401, and omits Content-Type on upload', () async {
+      final tokenDelegate = _FakeYdjwxtTokenDelegate();
+      final logs = <String>[];
+      var attempt = 0;
+      RequestOptions? uploadOptions;
+
+      final dio = Dio()
+        ..httpClientAdapter = _MockAdapter((options) async {
+          attempt++;
+          if (options.path.endsWith('/tchBuildingList')) {
+            if (attempt == 1) {
+              return _jsonBody({'code': '401', 'Msg': 'token过期'});
+            }
+            return _jsonBody({
+              'code': '1',
+              'data': [
+                {'buildingName': '十教', 'buildingId': '10'},
+              ],
+            });
+          }
+          if (options.path.endsWith('/jiaoshijieyong/queryJsjyKz')) {
+            if (options.headers['token'] == 'token-1') {
+              return _jsonBody({'error': 'unauthorized'}, statusCode: 401);
+            }
+            return _jsonBody({'code': '1', 'data': <String, dynamic>{}});
+          }
+          uploadOptions = options;
+          return _jsonBody({'code': '1', 'Msg': 'success'});
+        });
+
+      final gateway = ClassroomGatewayImpl(
+        dio: dio,
+        tokenDelegate: tokenDelegate,
+        logger: (level, message) => logs.add('$level:$message'),
+      );
+
+      final buildings = await gateway.fetchBuildings();
+      expect(buildings.single.buildingName, '十教');
+      expect(tokenDelegate.lastForceRefresh, isTrue);
+      expect(logs.any((l) => l.contains('auth expired (token过期)')), isTrue);
+
+      tokenDelegate.token = 'token-1';
+      await gateway.fetchBorrowConfig();
+      expect(logs.any((l) => l.contains('HTTP 401 in 获取借教室配置')), isTrue);
+
+      await gateway.uploadBorrowAttachment(bytes: [1, 2, 3], filename: 'a.txt');
+      expect(uploadOptions, isNotNull);
+      expect(uploadOptions!.headers['Origin'], CampusEndpoints.ydjwxtBaseUrl);
+      expect(uploadOptions!.headers['Referer'], '${CampusEndpoints.ydjwxtBaseUrl}/hnnydx/');
+      expect(uploadOptions!.headers['Content-Type'], isNot('application/json'));
+    });
+
+    test('all nine gateways reuse CampusEndpoints.chaoxingUserAgent', () {
+      const expected = CampusEndpoints.chaoxingUserAgent;
+      expect(ScoreGatewayImpl.defaultUserAgent, expected);
+      expect(StudentProfileGatewayImpl.defaultUserAgent, expected);
+      expect(ClassroomGatewayImpl.defaultUserAgent, expected);
+      expect(TimetableGatewayImpl.defaultUserAgent, expected);
+      expect(ElectricityGatewayImpl.defaultUserAgent, expected);
+      expect(TransactionGatewayImpl.defaultUserAgent, expected);
+      expect(CampusCardGatewayImpl.defaultUserAgent, expected);
+      expect(DormitoryGatewayImpl.defaultUserAgent, expected);
+    });
+  });
 }
